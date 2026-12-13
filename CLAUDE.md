@@ -37,6 +37,7 @@
 - `CLAUDE.md` … この方針ファイル
 - `docs/GDD.md` … ゲーム仕様書（決まったこと）
 - `docs/CONCEPT.md` … コンセプト案（ユーザー案＋Claude案のたたき台。決まったものからGDDへ移す）
+- `docs/THEMES.md` … テーマ案の比較
 - `docs/design/` … デザイン比較ページの元ファイルと撮影画像
 - `docs/ART_DIRECTION.md` … デザインのルール
 - `docs/ROADMAP.md` … マイルストーンと進捗（**現在地はここを見る**）
