@@ -18,6 +18,26 @@ namespace JumpGame.DesignLab
             "23_Sunflower", "24_Acorn",
         };
         const int PicnicCount = 15;     // ここまでがピクニックの物（レジャーシートの上に置く）
+
+        // 第2弾（感想を受けて直した物・新しい物）。Art/Blender/build_catalog2.py が作る
+        public static readonly string[] Items2 =
+        {
+            "P1_JamJar", "P2_HoneyJar", "P3_PaperCup", "P4_CupcakeChoco", "P5_CupcakeBerry", "P6_Cheese", "P7_Kimbap",
+            "P8_SakuraMochi", "P9_Jubako", "P10_KagamiMochi", "P11_Pudding", "P12_MelonPan", "P13_Shokupan",
+            "M1_MushroomRed", "M2_MushroomBrown", "M3_TallStone", "M4_Clover", "M5_FourLeaf", "M6_DaisyWhite",
+            "M7_DaisyPink", "M8_DaisyYellow", "M9_DaisyBlue", "M10_Stump", "M11_Sunflower",
+        };
+        const int PicnicCount2 = 13;
+
+        public static string[] Cur = Items;
+        static int _curPicnic = PicnicCount;
+        static string _folder = "Catalog";
+
+        public static string Build2()
+        {
+            Cur = Items2; _curPicnic = PicnicCount2; _folder = "Catalog2";
+            try { return Build(); } finally { _folder = "Catalog"; _curPicnic = PicnicCount; }
+        }
         const float X0 = 1200f, Step = 16f;  // 地面（x = -1100〜1900）の中
 
         public static string Build()
@@ -29,10 +49,10 @@ namespace JumpGame.DesignLab
             var toCam = -new Vector3(cam.forward.x, 0f, cam.forward.z).normalized;
             var rng = new System.Random(7);
 
-            for (int i = 0; i < Items.Length; i++)
+            for (int i = 0; i < Cur.Length; i++)
             {
                 var c = new Vector3(X0 + i * Step, gy, 0f);
-                if (i < PicnicCount)
+                if (i < _curPicnic)
                 {
                     var sheet = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     Object.DestroyImmediate(sheet.GetComponent<Collider>());
@@ -55,7 +75,7 @@ namespace JumpGame.DesignLab
                     }
                 }
 
-                var item = StyleLab.Place("Catalog", Items[i], root, c, 0f, 1f);
+                var item = StyleLab.Place(_folder, Cur[i], root, c, 0f, 1f);
                 // マシュマロを上の面に乗せる（大きさ比べ）。少しカメラ寄りにずらし、真上から光線を当てて上の面の高さを測る
                 var heroXZ = c + toCam * 0.35f;
                 var cols = new System.Collections.Generic.List<MeshCollider>();
@@ -72,7 +92,7 @@ namespace JumpGame.DesignLab
                 var hero = StyleLab.Place("C", "Marshmallow", root, new Vector3(heroXZ.x, top - 0.02f, heroXZ.z), 0f, 1f);
                 hero.rotation = Quaternion.LookRotation(toCam) * Quaternion.Euler(0f, 20f, 0f);
             }
-            return "catalog built: " + Items.Length;
+            return "catalog built: " + Cur.Length;
         }
 
         /// <summary>(x,z) のまわり radius 以内にある頂点のうち、いちばん高い点。</summary>
@@ -99,7 +119,7 @@ namespace JumpGame.DesignLab
             cam.fieldOfView = 12f;
             var focus = new Vector3(X0 + i * Step, StyleLab.Ground + 1.3f, 0f);
             t.position = focus - t.forward * 31f;
-            return Items[i];
+            return Cur[i];
         }
 
         // ---------------------------------------------------------------- 原っぱの色の候補
@@ -126,9 +146,21 @@ namespace JumpGame.DesignLab
         // 元の色（モデルのマテリアル名）→ 差し替える色
         static readonly string KTuft = "C_8DCB5C", KLeaf = "C_3FA35E", KLeafDark = "C_2E8455", KLeafLight = "C_62BE6A";
 
+        /// <summary>配色1（いまの色）と配色2（若草）の間を t（0〜1）で混ぜた色にする。</summary>
+        public static string PaletteMix(float t)
+        {
+            var a = Looks[0]; var b = Looks[1];
+            string M(string x, string y) => ColorUtility.ToHtmlStringRGB(Color.Lerp(StyleLab.H("#" + x), StyleLab.H("#" + y), t));
+            _override = new Look { name = "mix " + t, ground = M(a.ground, b.ground), tuft = M(a.tuft, b.tuft), leaf = M(a.leaf, b.leaf),
+                leafDark = M(a.leafDark, b.leafDark), leafLight = M(a.leafLight, b.leafLight), sky = M(a.sky, b.sky), eq = M(a.eq, b.eq),
+                gnd = M(a.gnd, b.gnd), sun = M(a.sun, b.sun), sunIntensity = Mathf.Lerp(a.sunIntensity, b.sunIntensity, t) };
+            try { return Palette(0); } finally { _override = null; }
+        }
+        static Look? _override;
+
         public static string Palette(int i)
         {
-            var L = Looks[i];
+            var L = _override ?? Looks[i];
             var done = new System.Collections.Generic.HashSet<Material>();
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {

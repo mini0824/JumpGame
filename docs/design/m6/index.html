@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認ページ 第2版：直した足場・グース・色・音</title>
+<style>
+  :root { --ink: #2A2320; --paper: #FFF9F0; --line: #E8DCCB; --accent: #EE5A4E; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; line-height: 1.6; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+  h3 { font-size: 16px; margin: 22px 0 4px; }
+  p.lead { margin: 0 0 8px; }
+  .how { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 18px 0; }
+  .how b, .rec b { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .wide { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .card img { display: block; width: 100%; height: auto; }
+  .card .cap { padding: 8px 12px 10px; font-size: 14px; }
+  .card .num { font-weight: 700; margin-right: 6px; }
+  .card .note { display: block; color: #7A6E66; font-size: 12px; }
+  .rec { background: #FFF1E6; border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
+  .snd { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin: 8px 0; flex-wrap: wrap; }
+  .snd span { min-width: 280px; font-size: 14px; }
+  .snd audio { height: 34px; }
+  ul.small { font-size: 14px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>確認ページ 第2版</h1>
+  <p class="lead">第1弾の感想を受けて作り直しました。第1弾で「そのままでよい」と言われた物はここには出していません（下にまとめ）。</p>
+  <div class="how">
+    <b>答え方の例：</b>「A：1, 7, 11 が好き／6 はまだ微妙」「グース：1 の大きさで 2 の色」「色：3」「音：着地4・押す2・ジャンプ1」<br>
+    マシュマロ（白い小さいキャラ）を上に乗せて、大きさがわかるようにしています。
+  </div>
+
+  <h2>A. ピクニックの物（直した物・新しい物）</h2>
+  <ul class="small">
+    <li>そのまま残す（第1弾）：マグカップ・ティーカップ・りんご・みかん・サンドイッチ・缶ジュース</li>
+    <li>やめた：おにぎり・クッキー缶・お弁当箱（→ キンパ・桜もち・重箱・鏡もちに入れ替え）</li>
+  </ul>
+  <div class="grid" id="picnic"></div>
+
+  <h2>B. 原っぱの物（上の面の高さをそろえた）</h2>
+  <p class="lead">足場の上の面はぜんぶ同じ高さにしています（距離だけで判断できるように）。そのため、平たい石・落ち葉はやめて、背の高い物にしました。どんぐりは第1弾のものを残します。</p>
+  <div class="grid" id="meadow"></div>
+
+  <h2>C. 追いかけてくるグース（ダチョウから変更）</h2>
+  <p class="lead">ほかのゲームのガチョウに似せないよう、このゲームだけの特徴を入れました：<b>水玉のスカーフ</b>（レジャーシートとおそろい＝ピクニックを荒らす食いしん坊）、<b>くちばしの付け根のこぶ</b>（シナガチョウの特徴）、<b>灰色の野生のガン</b>案。</p>
+  <div class="grid wide" id="goose"></div>
+
+  <h2>D. 原っぱの色（1 と 2 の間）</h2>
+  <p class="lead">第1弾の「1 いまの色」と「2 若草」を少しずつ混ぜました。</p>
+  <div class="rec"><b>Claudeのおすすめ：3（ちょうど真ん中）</b>。いまの色より明るく春らしい一方で、2 ほど明るくすると、白いマシュマロやクリーム色の足場と地面の差が小さくなって、遊ぶときに足場が見えにくくなります。最終的にはゲームの中で動かして確かめます。</div>
+  <div class="grid wide" id="colors"></div>
+
+  <h2>E. マシュマロの音（第2弾：雑音なし）</h2>
+  <p class="lead">「こもった音」の正体は、やわらかさを出すために混ぜていた「サー」という雑音（シンバルのように聞こえる）でした。今回は雑音を使わず、好評だったジャンプ1・2と同じ「澄んだ、音程のある音」だけで作っています。音の高さは音階に合わせたので、BGM とも合わせやすくなります。</p>
+  <div id="sounds"></div>
+</main>
+<script>
+const card = (src, num, name, note) =>
+  `<div class="card"><img src="${src}" loading="lazy" alt="${name}"><div class="cap"><span class="num">${num}</span>${name}<span class="note">${note}</span></div></div>`;
+const add = (id, list, dir) => list.forEach(([f, n, note], i) =>
+  document.getElementById(id).insertAdjacentHTML("beforeend", card(`${dir}/${f}.png`, i + 1, n, note)));
+
+add("picnic", [
+  ["P1_JamJar", "ジャムの瓶", "正面にイチゴの絵のラベル、水玉の布"],
+  ["P2_HoneyJar", "はちみつの瓶", "ハチの巣もよう・ハチ・垂れるはちみつ"],
+  ["P3_PaperCup", "紙コップ", "柄なしの白。ジュースはふちより下"],
+  ["P4_CupcakeChoco", "カップケーキ（チョコ）", "マシュマロが目立つ色に"],
+  ["P5_CupcakeBerry", "カップケーキ（イチゴ）", "濃いピンク"],
+  ["P6_Cheese", "チーズ", "細長いくさび形、上と横に穴"],
+  ["P7_Kimbap", "キンパ", "輪切り。具がカラフル"],
+  ["P8_SakuraMochi", "桜もち", "つぶつぶの道明寺。葉は後ろ側"],
+  ["P9_Jubako", "重箱", "お花見・お正月。風呂敷の結び目"],
+  ["P10_KagamiMochi", "鏡もち", "お正月。上に乗るのはだいだい"],
+  ["P11_Pudding", "プリン", "カラメルが平らで乗りやすい"],
+  ["P12_MelonPan", "メロンパン", "格子もよう"],
+  ["P13_Shokupan", "食パン", "山型。白い切り口が正面"],
+], "items");
+add("meadow", [
+  ["M1_MushroomRed", "赤いきのこ", "軸が見えるように細身に"],
+  ["M2_MushroomBrown", "茶色のきのこ", "同上"],
+  ["M3_TallStone", "積み石", "平たい石を積んだ形。上が平ら"],
+  ["M4_Clover", "クローバー", "茎の上の葉に乗る"],
+  ["M5_FourLeaf", "四つ葉のクローバー", "たまに出る（当たり）"],
+  ["M6_DaisyWhite", "花（白）", ""], ["M7_DaisyPink", "花（ピンク）", ""],
+  ["M8_DaisyYellow", "花（黄）", ""], ["M9_DaisyBlue", "花（水色）", ""],
+  ["M10_Stump", "切り株", "樹皮をこげ茶、切り口を木の色に。こけ"],
+  ["M11_Sunflower", "ひまわり", "花びらを放射状に作り直し"],
+], "items");
+add("goose", [
+  ["G1_ScarfGoose", "スカーフの白ガチョウ", "マシュマロの約8倍。こぶ＋水玉スカーフ"],
+  ["G2_GreyGoose", "灰色のガン", "約8倍。羽にうろこ模様"],
+  ["G3_ChubbyGoose", "ずんぐりガチョウ", "約6倍。首が短く丸い"],
+  ["G4_GiantGoose", "巨人ガチョウ", "約33倍。お腹と足だけが画面に入る"],
+], "goose");
+add("colors", [
+  ["mix_0", "1 いまの色", ""], ["mix_1", "2（1寄り）", ""], ["mix_2", "3 ちょうど真ん中", "おすすめ"],
+  ["mix_3", "4（若草寄り）", ""], ["mix_4", "5 若草", "第1弾の 2"],
+], "colors");
+
+const sounds = [
+  ["着地", ["land_01", "1 ぽん（高い音からすっと下がる）"], ["land_02", "2 ぷにっ（短い2音で弾む）"], ["land_03", "3 ぽよん（ばねの揺れ）"],
+    ["land_04", "4 コン（木琴ふう）"], ["land_05", "5 ぽこっ（泡がはじける）"], ["land_06", "6 ちりん（やわらかいベル）"],
+    ["land_07_streak", "おまけ：4 の音で、連続で音階が上がる例"]],
+  ["押す（長押しの始まり）", ["press_01", "1 ぷっ"], ["press_02", "2 きゅっ（ゴムをつまむ）"], ["press_03_charge", "3 みょーん（溜めている間ずっと上がる）"],
+    ["press_04", "4 ぽわ（やわらかい）"], ["press_05", "5 ころん（2音で下がる）"]],
+  ["ジャンプ", ["jump_01", "1 ぽんっ（第1弾で好評）"], ["jump_02", "2 ぴょん（第1弾で好評）"], ["jump_03", "3 ぴょいっ（新）"], ["jump_04", "4 2音で上がる（新）"]],
+];
+sounds.forEach(([title, ...list]) => {
+  let html = `<h3>${title}</h3>`;
+  list.forEach(([f, label]) => html += `<div class="snd"><span>${label}</span><audio controls preload="none" src="sounds/${f}.wav"></audio></div>`);
+  document.getElementById("sounds").insertAdjacentHTML("beforeend", html);
+});
+</script>
+</body>
+</html>
