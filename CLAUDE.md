@@ -29,7 +29,7 @@
 - 確認用スクショは `unity command capture game_view --output-path Screenshots/<名前>.png`（`Screenshots/` はGit管理外）。
 - `unity license` / `unity auth` で「期限切れ」になったら、ユーザーのターミナルで `unity auth login` をやり直してもらう。
 - ライセンス：Unity Personal（2026-12-08 有効化）。
-- 3Dモデル：基本はUnity内でブロックを組み合わせて作る。必要ならBlenderをコマンド（`blender --background --python`）で使う。
+- 3Dモデル：Blender 5.3.1（`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`）。`blender --background --factory-startup --python Art/Blender/build_props.py` で生成 → `Assets/Game/Resources/Models`。
 - バージョン管理：Git。GitHubは後でユーザーの別アカウントに接続する（今の接続先アカウントは使わない）。
 - Unityの設定：Asset Serialization は Force Text（シーン・プレハブをテキストで読めるようにする）。
 

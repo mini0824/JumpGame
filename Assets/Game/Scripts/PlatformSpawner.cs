@@ -15,6 +15,9 @@ namespace JumpGame
         readonly List<Platform> _alive = new List<Platform>();
         int _lastSide = -1;
         int _lastKind = -1;
+
+        /// <summary>足場のまわりに草花や木を置く係（なくても動く）。</summary>
+        public Meadow Meadow { get; set; }
         int _count;
         int _spawned; // 最初の足場から数えて何個目か（難易度に使う）
 
@@ -84,11 +87,11 @@ namespace JumpGame
             _lastKind = kind;
 
             float s = size.x + TopOverhang; // 天面の一辺（当たり判定と同じ）
-            var built = PicnicProps.Build((PicnicProps.Kind)kind, visual, s, _config.groundY,
-                _palette.platformSides[side], _palette.accent, _mats);
+            var built = PicnicProps.Build((PicnicProps.Kind)kind, visual, s, _palette.platformSides[side], _mats);
 
             var p = root.gameObject.AddComponent<Platform>();
-            p.Init(new Vector2(s, s), visual, built.Top, built.Paint, _config);
+            p.Init(new Vector2(s, s), visual, built.Model, built.Renderer, built.PaintSlot, _config);
+            if (Meadow != null) Meadow.Decorate(root, topCenter, s);
             p.PaintColor = _palette.platformSides[(side + 1) % _palette.platformSides.Length];
             _alive.Add(p);
             return p;

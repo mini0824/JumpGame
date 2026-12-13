@@ -21,6 +21,7 @@ namespace JumpGame
         GameConfig _config;
         Transform _visual, _top;
         MeshRenderer _topRenderer;
+        int _paintSlot;        // 着地で色が変わるマテリアルの番号（モデルの「Paint」）
         Vector3 _topBase;
 
         // 縮み具合（0 = 元の形、1 = いちばん沈んだ形、マイナス = 伸び上がった形）
@@ -30,13 +31,14 @@ namespace JumpGame
         Spring _appear;        // 出てくるとき、上から落ちてきて弾む
         Spring _pop;           // 「ぴったり」で天面がぽんと膨らむ
 
-        public void Init(Vector2 size, Transform visual, Transform top, MeshRenderer paint, GameConfig config)
+        public void Init(Vector2 size, Transform visual, Transform top, MeshRenderer paint, int paintSlot, GameConfig config)
         {
             Size = size;
             _visual = visual;
             _top = top;
             _topBase = top.localScale;
             _topRenderer = paint;
+            _paintSlot = paintSlot;
             _config = config;
         }
 
@@ -69,7 +71,12 @@ namespace JumpGame
         /// </summary>
         public void LightUp(Material lit, float pop)
         {
-            if (_topRenderer != null) _topRenderer.sharedMaterial = lit;
+            if (_topRenderer != null && _paintSlot >= 0)
+            {
+                var mats = _topRenderer.sharedMaterials;
+                mats[_paintSlot] = lit;
+                _topRenderer.sharedMaterials = mats;
+            }
             _pop.Velocity += pop;
         }
 
@@ -87,10 +94,10 @@ namespace JumpGame
 
             if (_top != null)
             {
-                // 押されると天面は薄く・横に広く、伸び上がると細く・厚くなる（ゴムのような体積感）
+                // 押されると物全体が低く・横に広く、伸び上がると細く・高くなる（ゴムのような体積感）
                 float wide = 1f + s * _config.platformBulge + _pop.Value;
-                float thick = Mathf.Clamp(1f - s * 0.25f, 0.6f, 1.4f);
-                // 天面のグループは原点が天面の高さなので、縦に潰しても天面の高さは変わらない
+                float thick = Mathf.Clamp(1f - s * 0.12f, 0.8f, 1.2f);
+                // モデルの原点は天面の中心なので、縦に潰しても天面の高さは変わらない（下側が縮む）
                 _top.localScale = new Vector3(_topBase.x * wide, _topBase.y * thick, _topBase.z * wide);
             }
         }

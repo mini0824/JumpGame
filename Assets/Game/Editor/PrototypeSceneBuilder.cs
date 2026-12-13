@@ -26,6 +26,9 @@ namespace JumpGame.EditorTools
             var config = LoadOrCreate<GameConfig>($"{SettingsDir}/GameConfig.asset");
             var palettes = new[]
             {
+                // ピクニック：青空の下の原っぱ。影は青紫に寄せて、日なたの暖かさと対比させる
+                Palette("P_Picnic", "ピクニック", "#A9DDF6", "#4F9A48", "#FFF4E0", new[] { "#FF6B5C", "#3C9BE0", "#FFC23A", "#FF8FB1" },
+                    "#FFF8F1", "#FF6B5C", "#CDEBFF", "#E4EDD9", "#5A64AE"),
                 Palette("J_Lavender", "ラベンダー", "#E9E1FF", "#B6A5EE", "#F4EBF1", new[] { "#FF5C7C", "#FFAF36", "#20B2BE" },
                     "#FFE65A", "#FF5C7C", "#C8C4FF", "#E6D5EA", "#5A47A6"),
                 Palette("H_Soda", "ソーダ", "#BFE6DE", "#5A9C93", "#F4F0E2", new[] { "#FF6A55", "#FFC53A", "#3F5BD8" },
@@ -68,6 +71,7 @@ namespace JumpGame.EditorTools
             var so = new SerializedObject(gm);
             so.FindProperty("config").objectReferenceValue = config;
             so.FindProperty("baseMaterial").objectReferenceValue = baseMat;
+            so.FindProperty("cloudShadowMaterial").objectReferenceValue = CloudShadowMaterial();
             so.FindProperty("sun").objectReferenceValue = sun;
             so.FindProperty("cam").objectReferenceValue = cam;
             var arr = so.FindProperty("palettes");
@@ -128,6 +132,31 @@ namespace JumpGame.EditorTools
             m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
             m.SetFloat("_EnvironmentReflections", 0f);
             m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        // 雲の影：光の影響を受けない半透明の色。地面に重ねて、少し暗く青紫に沈める
+        static Material CloudShadowMaterial()
+        {
+            const string path = SettingsDir + "/Mat_CloudShadow.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetColor("_BaseColor", new Color(0.24f, 0.26f, 0.55f, 0.16f));
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent;
             EditorUtility.SetDirty(m);
             return m;
         }

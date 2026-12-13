@@ -18,6 +18,8 @@ namespace JumpGame
         [Tooltip("1・2・3キーで切り替えて、動いている状態で配色を比べる")]
         [SerializeField] WorldPalette[] palettes;
         [SerializeField] Material baseMaterial;
+        [Tooltip("雲の影に使う半透明のマテリアル")]
+        [SerializeField] Material cloudShadowMaterial;
         [SerializeField] Light sun;
         [SerializeField] Camera cam;
 
@@ -37,6 +39,7 @@ namespace JumpGame
         SynthSfx _sfx;
         Hud _hud;
         Fx _fx;
+        Meadow _meadow;
         Platform _current, _next;
         int _perfectStreak;
         float _overTime;
@@ -47,6 +50,8 @@ namespace JumpGame
             _palette = palettes[Mathf.Clamp(s_paletteIndex, 0, palettes.Length - 1)];
             _mats = new MaterialCache(baseMaterial);
             ApplyEnvironment();
+            _meadow = new GameObject("Meadow").AddComponent<Meadow>();
+            _meadow.Init(config, _palette, _mats, baseMaterial, cloudShadowMaterial, cam);
 
             _rig = cam.gameObject.AddComponent<CameraRig>();
             _rig.Init(config, cam);
@@ -64,6 +69,7 @@ namespace JumpGame
 
             _spawner = new GameObject("Platforms").AddComponent<PlatformSpawner>();
             _spawner.Init(config, _palette, _mats);
+            _spawner.Meadow = _meadow;
             _current = _spawner.SpawnFirst();
             _next = _spawner.SpawnNext(_current);
 
@@ -89,40 +95,6 @@ namespace JumpGame
             RenderSettings.ambientGroundColor = _palette.ambientGround;
             sun.color = _palette.sun;
             sun.intensity = _palette.sunIntensity;
-
-            // 地面（足場の下に広がる面）
-            // 地面＝ピクニックのレジャーシート（ギンガムチェック）
-            var ground = _mats.Box("Ground", transform, new Vector3(0f, config.groundY - 0.5f, 0f), new Vector3(2000f, 1f, 2000f), Color.white, false);
-            var mat = new Material(baseMaterial) { name = "Mat_Gingham" };
-            mat.SetColor("_BaseColor", Color.white);
-            mat.SetTexture("_BaseMap", GinghamTexture(_palette.ground, _palette.background));
-            mat.SetTextureScale("_BaseMap", new Vector2(1000f, 1000f)); // 1マス＝1（マシュマロより少し大きい）
-            ground.GetComponent<MeshRenderer>().sharedMaterial = mat;
-        }
-
-        /// <summary>
-        /// ギンガムチェックを4×4ピクセルで作る。縦と横の帯が重なる所が一番濃く、片方だけの所が中間、どちらもない所が淡い。
-        /// 点で拡大（Point）するので、ぼやけず、ブロックの世界に合うくっきりした格子になる。
-        /// </summary>
-        static Texture2D GinghamTexture(Color dark, Color light)
-        {
-            dark = Color.Lerp(dark, light, 0.3f);           // 地面が主役にならないよう、濃さは控えめに
-            var mid = Color.Lerp(dark, light, 0.5f);
-            var pale = Color.Lerp(dark, light, 0.85f);
-            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Repeat,
-                name = "Gingham",
-            };
-            for (int y = 0; y < 4; y++)
-            for (int x = 0; x < 4; x++)
-            {
-                bool bx = x < 2, by = y < 2;
-                tex.SetPixel(x, y, bx && by ? dark : (bx || by ? mid : pale));
-            }
-            tex.Apply();
-            return tex;
         }
 
         string HintText()
