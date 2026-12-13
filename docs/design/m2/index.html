@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見た目の方向性 第2弾</title>
+<meta name="claude:search" content="溜めジャンプ系スマホゲームの見た目を決める比較ボードの第2弾。同じ構図のUnity画面を、墨の線画、羊毛フェルト、低解像度のドット3D、段ボール工作の4つの奇抜な方向性で撮影し、前回の版画調と並べて比べられる。ムードボード、アートディレクションの校正紙のようなページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: an art director's proof sheet, calm and exact
+   IDEA a printer's colour proof — phone-sized prints pinned in a row, colour bars under each
+   PICTURE the Unity captures at true 9:16, same framing, large
+   COLOUR plain white (night: near-black), black ink; each proof carries only its own palette
+   TYPE Zen Kaku Gothic New 900 titles + 400/700 body
+   LAYOUT laptop: title row, then five proof columns; tablet: two-up grid; phone: swipeable proofs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131315);--ink:light-dark(#151517,#ecebe7);--mute:light-dark(#5b5b62,#a6a5a0);--rule:light-dark(#e4e3df,#2c2c30);--card:light-dark(#f4f3f0,#1c1c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+.lede{max-width:48em;margin:0;color:var(--mute)}
+h2{font-weight:900;font-size:clamp(21px,2vw,25px);line-height:1.2;margin:0}
+.proofs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,1.8vw,24px);margin-top:28px}
+.proof{display:flex;flex-direction:column;gap:12px}
+.shot{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--card)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.pix img{image-rendering:pixelated}
+.tag{position:absolute;left:10px;top:10px;font-weight:900;font-size:14px;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.9);color:#151517}
+.ref .shot{outline:2px dashed var(--rule);outline-offset:3px}
+.bars{display:flex;height:20px;border-radius:6px;overflow:hidden}
+.bars span{flex:1}
+.name small{display:block;color:var(--mute);font-size:14px}
+.like{margin:0;font-size:15px}
+dl{margin:0;display:grid;gap:10px}
+dt{font-weight:700;font-size:14px}
+dd{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.nav{display:none}
+.pick{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);border-top:1px solid var(--rule)}
+.pick p{margin:10px 0 0}
+.pick ol{margin:12px 0 0;padding-left:1.3em}
+.pick li{margin:6px 0}
+.note{background:var(--card);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+.small{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:1099px){.proofs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:699px){
+.proofs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78vw,360px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px)}
+.proof{scroll-snap-align:start}
+.nav{display:flex;gap:8px;margin-top:14px}
+.nav button{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.nav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pick{grid-template-columns:none}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>見た目の方向性 第2弾</h1>
+<p class="lede">前回のAより奇抜で、「人の手で作った物」の気配が強い4案です。構図とキャラは前回と同じで、Unityで撮影しています。比べやすいように、前回いちばん好みだったAを左端に置きました。</p>
+
+<div class="proofs" id="proofs">
+<article class="proof ref">
+  <div class="shot"><img src="lookA.png" alt="前回のA案：生成りの紙の背景に、深緑・朱・藍の柱と黄色いキャラクター"><span class="tag">A（前回）</span></div>
+  <div class="bars" aria-label="A案の色見本"><span style="background:#F1E9D8"></span><span style="background:#2A6E72"></span><span style="background:#D24B3A"></span><span style="background:#34457A"></span><span style="background:#F2B230"></span></div>
+  <div class="name"><h2>刷り色</h2><small>版画・リソグラフ調</small></div>
+  <p class="like">比較用。数色だけで刷ったポスターのような画面。</p>
+</article>
+
+<article class="proof">
+  <div class="shot"><img src="lookD.png" alt="D案：白い紙のような柱が黒い墨の線で縁取られ、キャラクターと小物だけが朱色"><span class="tag">D</span></div>
+  <div class="bars" aria-label="D案の色見本"><span style="background:#EFEBE3"></span><span style="background:#FAF8F3"></span><span style="background:#1A1918"></span><span style="background:#D9412B"></span></div>
+  <div class="name"><h2>墨と朱</h2><small>線画・ノートの落書き調</small></div>
+  <p class="like">白い紙に墨で描いた立体。色は朱の1色だけ。</p>
+  <dl>
+    <div><dt>強み</dt><dd>色がほぼないので、朱のキャラと危険物が一瞬で目に入る。ほかのゲームとまず被らない。</dd></div>
+    <div><dt>気になる点</dt><dd>線が均一だと設計図っぽく硬い。手描きの揺れを入れる作り込みが必要。</dd></div>
+  </dl>
+</article>
+
+<article class="proof">
+  <div class="shot"><img src="lookE.png" alt="E案：くすんだ水色のフェルトの上に、テラコッタ・苔色・からし色の毛羽立った柱が並ぶ"><span class="tag">E</span></div>
+  <div class="bars" aria-label="E案の色見本"><span style="background:#E6DCCB"></span><span style="background:#93ADA7"></span><span style="background:#C98B6B"></span><span style="background:#7E9C7B"></span><span style="background:#D9B66A"></span></div>
+  <div class="name"><h2>羊毛フェルト</h2><small>手芸・ぬいぐるみ調</small></div>
+  <p class="like">フェルトで作った手芸作品のような、ふわふわの世界。</p>
+  <dl>
+    <div><dt>強み</dt><dd>やさしく、触りたくなる質感。キャラをぬいぐるみとして作ると愛着が湧きやすい。</dd></div>
+    <div><dt>気になる点</dt><dd>本物らしく見せるには角を丸め、輪郭の毛羽立ちも必要。作り込みの量が多い。</dd></div>
+  </dl>
+</article>
+
+<article class="proof pix">
+  <div class="shot"><img src="lookF.png" alt="F案：わざと粗い解像度で描いた、朱・青緑・こげ茶の柱と黄色いキャラクター。輪郭がドットのギザギザになっている"><span class="tag">F</span></div>
+  <div class="bars" aria-label="F案の色見本"><span style="background:#F7E7CE"></span><span style="background:#2D5D7B"></span><span style="background:#E4572E"></span><span style="background:#17BEBB"></span><span style="background:#FFC914"></span></div>
+  <div class="name"><h2>ドット3D</h2><small>わざと粗い立体</small></div>
+  <p class="like">3Dを、わざと解像度を落として描く。ドット絵と立体の中間。</p>
+  <dl>
+    <div><dt>強み</dt><dd>レトロで遊び心があり、ファンキーな音楽と相性が良い。処理が最も軽い。</dd></div>
+    <div><dt>気になる点</dt><dd>文字やUIもドットに揃える必要がある。好みが分かれやすい。</dd></div>
+  </dl>
+</article>
+
+<article class="proof">
+  <div class="shot"><img src="lookG.png" alt="G案：緑のカッターマットの上に段ボールで作った柱が立ち、段ボール箱のキャラクターが乗っている"><span class="tag">G</span></div>
+  <div class="bars" aria-label="G案の色見本"><span style="background:#D9D3C7"></span><span style="background:#5C9C80"></span><span style="background:#B98A56"></span><span style="background:#D2AE7E"></span><span style="background:#ECE4D3"></span></div>
+  <div class="name"><h2>段ボール工作</h2><small>机の上の工作調</small></div>
+  <p class="like">カッターマットの上で、段ボールを切って組んだ世界。</p>
+  <dl>
+    <div><dt>強み</dt><dd>「人が作った物」がいちばん強く伝わる。テープ、マジックの落書き、輪ゴムなど、笑える小物を足しやすい。</dd></div>
+    <div><dt>気になる点</dt><dd>茶色が多く、世界ごとの色の変化をつける工夫（色紙・ペンキなど）が必要。</dd></div>
+  </dl>
+</article>
+</div>
+<div class="nav" aria-label="案の切り替え"><button type="button" id="prev" aria-label="前の案">←</button><button type="button" id="next" aria-label="次の案">→</button></div>
+</div></header>
+
+<section class="band pick"><div class="wrap" style="max-width:none;margin:0">
+  <h2>Claudeのおすすめ：G 段ボール工作</h2>
+  <p>うんち復活や捕食者のような「笑える要素」と、手作りの世界は相性が抜群です。机の上の工作という設定にすると、時間の流れも自然に作れます。朝は窓の光、夕方は西日、夜は<strong>デスクライト</strong>が足場を照らします。世界ごとの違いは、色紙、毛糸、アルミホイルなど「工作の材料」を変えて出せるので、共通の文法を守ったまま変化をつけられます。</p>
+  <p>次点は<strong>D 墨と朱</strong>です。いちばん奇抜で、遊びやすさ（何が危ないかが一目でわかる）も高い案です。</p>
+</div><div class="note">
+  <h2>教えてほしいこと</h2>
+  <ol>
+    <li>A〜Gの中で好きなもの（複数OK）</li>
+    <li>組み合わせたいもの（例：Gの工作にDの線）</li>
+    <li>「これはない」というもの</li>
+  </ol>
+  <p class="small">どれも方向性の見本です。キャラと足場の形は仮で、選んだ案をもとに作り込みます。</p>
+</div></section>
+
+<script>
+{
+  const row = document.getElementById('proofs');
+  const cards = [...row.children];
+  const current = () => {
+    let best = 0, d = Infinity;
+    cards.forEach((c, i) => { const v = Math.abs(c.getBoundingClientRect().left - row.getBoundingClientRect().left); if (v < d) { d = v; best = i; } });
+    return best;
+  };
+  const go = step => { const i = Math.max(0, Math.min(cards.length - 1, current() + step)); cards[i].scrollIntoView({behavior: 'smooth', inline: 'start', block: 'nearest'}); };
+  document.getElementById('prev').addEventListener('click', () => go(-1));
+  document.getElementById('next').addEventListener('click', () => go(1));
+  row.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+  row.tabIndex = 0;
+}
+</script>
+</body>
+</html>

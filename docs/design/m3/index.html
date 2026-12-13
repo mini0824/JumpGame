@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見た目の方向性 第3弾</title>
+<meta name="claude:search" content="溜めジャンプ系スマホゲームの見た目を決める比較ボードの第3弾。いちばん好評だった版画調のA案の作り方を土台に、色をきれいで鮮やかにした4つの配色（澄んだ刷り色、ソーダ、果実、ラベンダー）をUnityで撮影して並べた。きれいな色に見える理由と、世界ごとに配色を変える案も載せている。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: an art director's proof sheet, calm and exact
+   IDEA a printer's colour proof — phone-sized prints pinned in a row, colour bars under each
+   PICTURE the Unity captures at true 9:16, same framing, large
+   COLOUR plain white (night: near-black), black ink; each proof carries only its own palette
+   TYPE Zen Kaku Gothic New 900 titles + 400/700 body
+   LAYOUT laptop: title row, then five proof columns; tablet: two-up grid; phone: swipeable proofs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131315);--ink:light-dark(#151517,#ecebe7);--mute:light-dark(#5b5b62,#a6a5a0);--rule:light-dark(#e4e3df,#2c2c30);--card:light-dark(#f4f3f0,#1c1c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+.lede{max-width:48em;margin:0;color:var(--mute)}
+h2{font-weight:900;font-size:clamp(21px,2vw,25px);line-height:1.2;margin:0}
+.proofs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,1.8vw,24px);margin-top:28px}
+.proof{display:flex;flex-direction:column;gap:12px}
+.shot{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--card)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:10px;top:10px;font-weight:900;font-size:14px;padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.9);color:#151517}
+.ref .shot{outline:2px dashed var(--rule);outline-offset:3px}
+.bars{display:flex;height:20px;border-radius:6px;overflow:hidden}
+.bars span{flex:1}
+.name small{display:block;color:var(--mute);font-size:14px}
+.like{margin:0;font-size:15px}
+.world{margin:0;font-size:14px;color:var(--mute)}
+.world b{color:var(--ink)}
+.nav{display:none}
+.why{border-top:1px solid var(--rule)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:20px}
+.rule h3{font-size:17px;font-weight:700;margin:0 0 4px}
+.rule p{margin:0;font-size:15px;color:var(--mute)}
+.pick{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);border-top:1px solid var(--rule)}
+.pick p{margin:10px 0 0}
+.pick ol{margin:12px 0 0;padding-left:1.3em}
+.pick li{margin:6px 0}
+.note{background:var(--card);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+.small{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:1099px){.proofs{grid-template-columns:repeat(2,minmax(0,1fr))}.rules{grid-template-columns:none}}
+@media(max-width:699px){
+.proofs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78vw,360px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px)}
+.proof{scroll-snap-align:start}
+.nav{display:flex;gap:8px;margin-top:14px}
+.nav button{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.nav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pick{grid-template-columns:none}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>見た目の方向性 第3弾</h1>
+<p class="lede">いちばん好評だったAの作り方（平らな色面、くっきりした影、少ない色数）はそのままに、色をきれいで鮮やかにした4案です。構図とキャラは前回と同じです。比べやすいように、左端に元のAを置きました。</p>
+
+<div class="proofs" id="proofs">
+<article class="proof ref">
+  <div class="shot"><img src="lookA.png" alt="元のA案：生成りの紙の背景に、深緑・朱・藍の柱と黄色いキャラクター。全体に粒子のざらつきがある"><span class="tag">A（元）</span></div>
+  <div class="bars" aria-label="A案の色見本"><span style="background:#F1E9D8"></span><span style="background:#2A6E72"></span><span style="background:#D24B3A"></span><span style="background:#34457A"></span><span style="background:#F2B230"></span></div>
+  <div class="name"><h2>刷り色</h2><small>比較用</small></div>
+  <p class="like">ざらつきと渋い色で、印刷物のような落ち着いた画面。</p>
+</article>
+
+<article class="proof">
+  <div class="shot"><img src="lookA2.png" alt="A2案：明るいクリーム色の地面に、青緑・朱・コバルトの柱と黄色いキャラクター。影がやわらかい茶色"><span class="tag">A2</span></div>
+  <div class="bars" aria-label="A2案の色見本"><span style="background:#FCEFD9"></span><span style="background:#1B9F98"></span><span style="background:#F0503A"></span><span style="background:#3554B8"></span><span style="background:#FFC22E"></span></div>
+  <div class="name"><h2>澄んだ刷り色</h2><small>Aの配色をそのまま澄ませた</small></div>
+  <p class="like">Aと同じ色の組み合わせで、ざらつきを取って明るく鮮やかにしました。</p>
+  <p class="world">世界にするなら：<b>はじまりの街</b></p>
+</article>
+
+<article class="proof">
+  <div class="shot"><img src="lookH.png" alt="H案：青緑の水面に、コーラル・ひまわり色・コバルトの柱と、白い体に赤い帽子のキャラクター"><span class="tag">H</span></div>
+  <div class="bars" aria-label="H案の色見本"><span style="background:#BFE6DE"></span><span style="background:#5A9C93"></span><span style="background:#FF6A55"></span><span style="background:#FFC53A"></span><span style="background:#3F5BD8"></span></div>
+  <div class="name"><h2>ソーダ</h2><small>水面の青緑に、暖色を映えさせる</small></div>
+  <p class="like">地面を水の色にして、柱の暖色をいちばん目立たせた案。</p>
+  <p class="world">世界にするなら：<b>海・川</b></p>
+</article>
+
+<article class="proof">
+  <div class="shot"><img src="lookI.png" alt="I案：桃色がかったオレンジの地面に、みかん色・ラズベリー色・ライム色の柱と黄色いキャラクター"><span class="tag">I</span></div>
+  <div class="bars" aria-label="I案の色見本"><span style="background:#FFE0C4"></span><span style="background:#FF7B33"></span><span style="background:#E23A6C"></span><span style="background:#86C93A"></span><span style="background:#FFE34F"></span></div>
+  <div class="name"><h2>果実</h2><small>暖かい色だけでまとめる</small></div>
+  <p class="like">みかん、ラズベリー、ライム。元気でにぎやかな、夕方のような案。</p>
+  <p class="world">世界にするなら：<b>果樹園・お祭り</b></p>
+</article>
+
+<article class="proof">
+  <div class="shot"><img src="lookJ.png" alt="J案：薄紫の地面に、ピンク・山吹色・ターコイズの柱と黄色いキャラクター。影が紫色"><span class="tag">J</span></div>
+  <div class="bars" aria-label="J案の色見本"><span style="background:#E9E1FF"></span><span style="background:#B6A5EE"></span><span style="background:#FF5C7C"></span><span style="background:#FFAF36"></span><span style="background:#20B2BE"></span></div>
+  <div class="name"><h2>ラベンダー</h2><small>影まで紫の、甘めの配色</small></div>
+  <p class="like">薄紫の地面に、ピンクとターコイズ。夢の中のような、少し不思議な案。</p>
+  <p class="world">世界にするなら：<b>お菓子・夢の世界</b></p>
+</article>
+</div>
+<div class="nav" aria-label="案の切り替え"><button type="button" id="prev" aria-label="前の案">←</button><button type="button" id="next" aria-label="次の案">→</button></div>
+</div></header>
+
+<section class="band why"><div class="wrap">
+  <h2>「きれいな色」に見える理由と、今回変えたこと</h2>
+  <div class="rules">
+    <div class="rule"><h3>影を灰色にしない</h3><p>影を黒や灰色ではなく、青紫や茶色に寄せました。影まで色があると、画面が濁らず明るく見えます。</p></div>
+    <div class="rule"><h3>ざらつきを取る</h3><p>Aの「印刷っぽさ」はざらつきから来ていました。それを外して、色面をなめらかにしています。</p></div>
+    <div class="rule"><h3>1つの物に1つの色</h3><p>柱は1本ずつ、はっきり違う色にしました。似た色を並べないので、遠くからでも見分けられます。</p></div>
+    <div class="rule"><h3>明るいけれど、蛍光色にしない</h3><p>鮮やかさは保ちつつ、少しだけ黄みや赤みを混ぜています。目が疲れる原色そのままにはしません。</p></div>
+    <div class="rule"><h3>暖かい光と、涼しい影</h3><p>日なたは暖かい色、影は涼しい色にして、平らな画面でも立体感を出しました。</p></div>
+    <div class="rule"><h3>色を白っぽくくすませない</h3><p>明るい色が灰色にくすむ画面処理（トーンマッピング）を切りました。そのぶん、色がまっすぐ出ます。</p></div>
+  </div>
+</div></section>
+
+<section class="band pick"><div class="wrap" style="max-width:none;margin:0">
+  <h2>Claudeのおすすめ：A2を土台にして、世界ごとに配色を変える</h2>
+  <p>この4案は、どれか1つを選ぶものというより、<strong>世界ごとの配色の候補</strong>として使えます。作り方（形・光・影のルール）は全部同じなので、並べても1つのゲームに見えます。</p>
+  <p>最初の世界はAの雰囲気を残した<strong>A2</strong>にします。海の世界は<strong>H</strong>、ほかの世界は<strong>I</strong>や<strong>J</strong>にする、という使い方を考えています。前回面白いと言ってくれた<strong>D 墨と朱</strong>は、色のない特別な世界として1つ入れるのも良さそうです。</p>
+</div><div class="note">
+  <h2>教えてほしいこと</h2>
+  <ol>
+    <li>いちばん好きな案（最初の世界の色）</li>
+    <li>「この色はちょっと違う」というもの</li>
+    <li>鮮やかさはこのくらいでいいか（もっと鮮やか／もう少し落ち着いて）</li>
+  </ol>
+  <p class="small">キャラと足場の形は仮です。配色が決まったら、キャラ・足場・背景の小物を作り込みます。</p>
+</div></section>
+
+<script>
+{
+  const row = document.getElementById('proofs');
+  const cards = [...row.children];
+  const current = () => {
+    let best = 0, d = Infinity;
+    cards.forEach((c, i) => { const v = Math.abs(c.getBoundingClientRect().left - row.getBoundingClientRect().left); if (v < d) { d = v; best = i; } });
+    return best;
+  };
+  const go = step => { const i = Math.max(0, Math.min(cards.length - 1, current() + step)); cards[i].scrollIntoView({behavior: 'smooth', inline: 'start', block: 'nearest'}); };
+  document.getElementById('prev').addEventListener('click', () => go(-1));
+  document.getElementById('next').addEventListener('click', () => go(1));
+  row.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+  row.tabIndex = 0;
+}
+</script>
+</body>
+</html>

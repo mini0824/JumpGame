@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見た目の方向性3案</title>
+<meta name="claude:search" content="溜めジャンプ系スマホゲームの見た目を決めるための比較ボード。同じ構図のUnity画面を3つの方向性（版画調、夕方のジオラマ調、夜のランタン調）で並べ、色見本、特徴、強み、気になる点を比べられる。アートディレクションの校正紙、ムードボードのようなページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: an art director's proof sheet, calm and exact
+   IDEA a printer's colour proof — three phone-sized prints pinned side by side, colour bars under each
+   PICTURE the three Unity captures at true 9:16, same framing, large
+   COLOUR plain white (night: near-black), black ink; each proof carries only its own palette
+   TYPE Zen Kaku Gothic New 900 titles + 400/700 body
+   LAYOUT laptop: title row, then three equal proof columns; phone: swipeable proofs, one per screen */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131315);--ink:light-dark(#151517,#ecebe7);--mute:light-dark(#5b5b62,#a6a5a0);--rule:light-dark(#e4e3df,#2c2c30);--card:light-dark(#f4f3f0,#1c1c1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(30px,4.4vw,48px);line-height:1.1;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+.lede{max-width:46em;margin:0;color:var(--mute)}
+h2{font-weight:900;font-size:clamp(22px,2.4vw,28px);line-height:1.2;margin:0}
+h3{font-size:16px;font-weight:700;margin:0 0 4px}
+.proofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);margin-top:28px}
+.proof{display:flex;flex-direction:column;gap:14px}
+.shot{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--rule)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:12px;top:12px;font-weight:900;font-size:15px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.88);color:#151517}
+.bars{display:flex;height:22px;border-radius:6px;overflow:hidden}
+.bars span{flex:1}
+.name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.name small{color:var(--mute);font-size:14px}
+.like{margin:0;color:var(--mute);font-size:15px}
+dl{margin:0;display:grid;gap:12px}
+dt{font-weight:700;font-size:14px}
+dd{margin:2px 0 0;font-size:15px}
+.nav{display:none}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,48px);border-top:1px solid var(--rule)}
+.notes ul{margin:10px 0 0;padding-left:1.2em}
+.notes li{margin:6px 0}
+.mix{background:var(--card);border-radius:14px;padding:clamp(18px,2.4vw,28px);margin-top:8px}
+.mix p{margin:8px 0 0}
+.steps{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:14px}
+.steps span{flex:1}
+.ask{border-top:1px solid var(--rule)}
+.ask ol{margin:12px 0 0;padding-left:1.3em}
+.ask li{margin:6px 0}
+.small{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:899px){
+.proofs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78vw,380px);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px)}
+.proof{scroll-snap-align:start}
+.nav{display:flex;gap:8px;margin-top:14px}
+.nav button{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.nav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.notes{grid-template-columns:none}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>見た目の方向性 3案</h1>
+<p class="lede">同じ足場、同じキャラ、同じカメラで、色・光・空気感だけを変えてUnityで撮影しました。形はまだ仮です。どの<strong>雰囲気</strong>が好きかを選んでください。</p>
+
+<div class="proofs" id="proofs">
+<article class="proof" id="a">
+  <div class="shot"><img src="lookA.png" alt="A案：生成り色の紙のような背景に、深緑・朱色・藍色の四角い柱が並び、黄色いブロックのキャラクターが立っている"><span class="tag">A</span></div>
+  <div class="bars" aria-label="A案の色見本"><span style="background:#F1E9D8"></span><span style="background:#2A6E72"></span><span style="background:#D24B3A"></span><span style="background:#34457A"></span><span style="background:#F2B230"></span></div>
+  <div class="name"><h2>刷り色</h2><small>版画・リソグラフ調</small></div>
+  <p class="like">数色だけで刷ったポスターのような、平面的でグラフィックな画面。</p>
+  <dl>
+    <div><dt>見た目の特徴</dt><dd>紙のような粒子、色は5色だけ、影は硬くて少し青い。霧やボケはなし。</dd></div>
+    <div><dt>強み</dt><dd>足場の位置と距離がいちばん読み取りやすく、遊びやすい。処理が軽く、どのスマホでも安定。</dd></div>
+    <div><dt>気になる点</dt><dd>情緒や温度感は控えめ。配色を間違えると「おしゃれだけど冷たい」印象になる。</dd></div>
+  </dl>
+</article>
+
+<article class="proof" id="b">
+  <div class="shot"><img src="lookB.png" alt="B案：夕焼けの淡い橙色の空気の中、テラコッタ・オリーブ・砂色の柱が並び、白いキャラクターが低い光で長い影を落としている"><span class="tag">B</span></div>
+  <div class="bars" aria-label="B案の色見本"><span style="background:#E8B494"></span><span style="background:#B0614A"></span><span style="background:#8B9877"></span><span style="background:#CDB894"></span><span style="background:#F4ECDF"></span></div>
+  <div class="name"><h2>夕凪の模型</h2><small>夕方のジオラマ調</small></div>
+  <p class="like">机の上の手作り模型を、夕方の窓辺で撮ったような温かい画面。</p>
+  <dl>
+    <div><dt>見た目の特徴</dt><dd>低い夕日で長い影、遠くは霞む、土や木のようなマットな質感。全体に暖色。</dd></div>
+    <div><dt>強み</dt><dd>温かみと物語性がいちばん強い。スクショ1枚で雰囲気が伝わりやすい。</dd></div>
+    <div><dt>気になる点</dt><dd>色が近く、足場どうしの区別が弱め（作り込みで改善可）。霧やボケの分だけ少し重い。</dd></div>
+  </dl>
+</article>
+
+<article class="proof" id="c">
+  <div class="shot"><img src="lookC.png" alt="C案：夜の濃い紺色の中、柱の上に小さなランタンが灯り、足場の天面だけが温かく照らされている"><span class="tag">C</span></div>
+  <div class="bars" aria-label="C案の色見本"><span style="background:#0E1524"></span><span style="background:#283250"></span><span style="background:#46536F"></span><span style="background:#FF7F1F"></span><span style="background:#EFE7D6"></span></div>
+  <div class="name"><h2>夜灯</h2><small>夜のランタン調</small></div>
+  <p class="like">暗い夜の中、足場に灯る小さな明かりだけを頼りに跳んでいく画面。</p>
+  <dl>
+    <div><dt>見た目の特徴</dt><dd>深い紺の世界に、ランタンの橙色の光だけが落ちる。光のにじみと周辺減光あり。</dd></div>
+    <div><dt>強み</dt><dd>印象がいちばん強く、ほかのゲームと被りにくい。「明かり」をギミックにしやすい。</dd></div>
+    <div><dt>気になる点</dt><dd>暗いので、画面の明るさや屋外で見づらい。光の処理が重め。夜一色だと単調になりやすい。</dd></div>
+  </dl>
+</article>
+</div>
+<div class="nav" aria-label="案の切り替え"><button type="button" id="prev" aria-label="前の案">←</button><button type="button" id="next" aria-label="次の案">→</button></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<div class="mix">
+  <h2>組み合わせる案もあります</h2>
+  <p>進むほど時間が流れ、<strong>朝の刷り色 → 夕方の模型 → 夜の灯り</strong>と世界が変わっていく構成です。プレイの「どこまで来たか」が色で伝わり、夜になったら明かりのギミックが登場する、という流れも作れます。その場合も、土台になる1案（形や質感のルール）は決める必要があります。</p>
+  <div class="steps" aria-hidden="true"><span style="background:#F1E9D8"></span><span style="background:#F2B230"></span><span style="background:#E8B494"></span><span style="background:#B0614A"></span><span style="background:#46536F"></span><span style="background:#0E1524"></span></div>
+</div>
+</div></section>
+
+<section class="band notes"><div>
+  <h2>調べてわかった、良く見えるブロック調の共通点</h2>
+  <ul>
+    <li><strong>色数を絞る。</strong>ローポリの絵は、形より色のほうが印象を決める。決めた色だけを使う。</li>
+    <li><strong>光は演出として設計する。</strong>現実どおりでなくてよい。影の色まで決める。</li>
+    <li><strong>形のルールを1つに統一する。</strong>ブロックの大きさ、段差、比率を揃える。</li>
+    <li><strong>どの1フレームも絵として成立させる。</strong>構図と余白を毎画面で意識する。</li>
+  </ul>
+</div><div>
+  <h2>「AIっぽさ」の原因と、このプロジェクトでの対策</h2>
+  <ul>
+    <li><strong>平均的な配色・紫〜青のグラデ</strong> → 案ごとに色見本を固定し、それ以外は使わない。</li>
+    <li><strong>ツルツルで均一な質感</strong> → マットな素材、紙の粒子や霞みなど「物」の手触りを足す。</li>
+    <li><strong>タッチのバラつき</strong> → キャラ・足場・UIまで同じルール（ART_DIRECTION.md）で作る。</li>
+    <li><strong>意味のない細かい装飾</strong> → 装飾は遊びに関係するもの（目印、ギミック）だけにする。</li>
+  </ul>
+</div></section>
+
+<section class="band ask"><div class="wrap">
+  <h2>選んでほしいこと</h2>
+  <ol>
+    <li>いちばん好きな案（A / B / C / 組み合わせ）</li>
+    <li>ほかの案から取り入れたい要素があれば（例：Bの色にAの読みやすさ）</li>
+    <li>「これは嫌」という点があれば</li>
+  </ol>
+  <p class="small">画像はUnity 6.3（URP）で撮影した方向性の見本です。キャラと足場の形は仮で、選んだ案をもとに作り込みます。</p>
+</div></section>
+
+<script>
+{
+  const row = document.getElementById('proofs');
+  const cards = [...row.children];
+  const current = () => {
+    let best = 0, d = Infinity;
+    cards.forEach((c, i) => { const v = Math.abs(c.getBoundingClientRect().left - row.getBoundingClientRect().left); if (v < d) { d = v; best = i; } });
+    return best;
+  };
+  const go = step => { const i = Math.max(0, Math.min(cards.length - 1, current() + step)); cards[i].scrollIntoView({behavior: 'smooth', inline: 'start', block: 'nearest'}); };
+  document.getElementById('prev').addEventListener('click', () => go(-1));
+  document.getElementById('next').addEventListener('click', () => go(1));
+  row.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+  row.tabIndex = 0;
+}
+</script>
+</body>
+</html>
