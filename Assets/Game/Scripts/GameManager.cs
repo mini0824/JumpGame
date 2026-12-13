@@ -58,6 +58,9 @@ namespace JumpGame
         bool _isPoop; // 隠し要素で、うんちのまま遊んでいる
         float _hopTimer;
         float _overTime;
+        bool _poopChance;  // 結果画面で、うんちを触れば続きが遊べる間
+        float _wobbleT;
+        int _bestAtStart;
 
         // 結果画面に出す記録
         int _perfectStreak, _perfects, _bestStreak;
@@ -68,6 +71,7 @@ namespace JumpGame
         {
             Time.timeScale = 1f; // 一瞬止める演出の途中でやり直しても、止まったままにならないように
             _palette = palettes[Mathf.Clamp(s_paletteIndex, 0, palettes.Length - 1)];
+            _bestAtStart = PlayerPrefs.GetInt(BestKey, 0);
             _mats = new MaterialCache(baseMaterial);
             ApplyEnvironment();
 
@@ -174,8 +178,20 @@ namespace JumpGame
             if (CurrentPhase == Phase.Over)
             {
                 _overTime += Time.deltaTime;
-                bool tapped = (Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
-                           || (kb != null && kb.spaceKey.wasPressedThisFrame);
+                bool pointerTap = Pointer.current != null && Pointer.current.press.wasPressedThisFrame;
+                bool tapped = pointerTap || (kb != null && kb.spaceKey.wasPressedThisFrame);
+                if (_poopChance)
+                {
+                    // 隠し要素：結果画面の下で、うんちがときどき、ぷるっと震える（文字では何も言わない）。
+                    // うんちを触った人だけが、うんちのまま続きを遊べる
+                    _wobbleT -= Time.deltaTime;
+                    if (_wobbleT <= 0f) { _player.Squish(3.5f); _wobbleT = 0.9f; }
+                    if (pointerTap && _overTime > 0.4f && TouchesPoop(Pointer.current.position.ReadValue()))
+                    {
+                        StartCoroutine(ContinueAsPoop());
+                        return;
+                    }
+                }
                 if (_overTime > 1.0f && tapped) Restart();
             }
         }
@@ -191,7 +207,7 @@ namespace JumpGame
             if (!_chasing || _eating) return;
 
             // すぐ後ろまで来ているのに、キャラが乗っている足場に戻ってきた → 食べる
-            if (!_predator.IsMoving && Gap <= 0 && PlayerIsCatchable()) { StartCoroutine(EatSequence()); return; }
+            if (!_predator.IsMoving && Gap <= 0 && PlayerIsCatchable()) { Catch(); return; }
 
             _hud.SetDanger(4 - Gap);
             if (_predator.IsMoving || _predator.Current == Predator.State.Sleeping || _predator.Current == Predator.State.Busy) return;
@@ -204,10 +220,12 @@ namespace JumpGame
                 : Mathf.Lerp(config.predatorHopInterval, config.predatorHopIntervalHard, d);
             if (_hopTimer < interval) return;
 
-            var target = _path[_predator.Index + 1];
+            int ti = _predator.Index + 1;
+            var target = _path[ti];
             if (target == null) { _predator.PlaceAt(_path[_pIdx - 1], _pIdx - 1); return; } // 古い足場が消えていたら、すぐ後ろへ
             _hopTimer = 0f;
-            _predator.HopTo(target, _predator.Index + 1);
+            // うんちの姿のときは、うんちの真上をめがけて跳ぶ（踏みつぶすため）
+            _predator.HopTo(target, ti, _isPoop && ti == _pIdx ? _player.transform.position : (Vector3?)null);
         }
 
         bool PlayerIsCatchable() =>
@@ -221,8 +239,11 @@ namespace JumpGame
             if (gap <= 1) _rig.Kick(0.5f);
             _hud.SetDanger(4 - gap);
             if (CurrentPhase == Phase.Playing && gap <= 0 && PlayerIsCatchable() && !_eating)
-                StartCoroutine(EatSequence());
+                Catch();
         }
+
+        /// <summary>追いつかれた：ふつうは食べられる。うんちの姿のときは（食べずに）踏みつぶされる。</summary>
+        void Catch() => StartCoroutine(_isPoop ? StompSequence() : EatSequence());
 
         IEnumerator WakePredator()
         {
@@ -235,8 +256,8 @@ namespace JumpGame
         }
 
         /// <summary>
-        /// 食べられる → （復活できるなら）お腹がゴロゴロ → うんちになって「次の足場」へ飛ばされる → ぽんと元の姿に戻る。
-        /// 食べられると、かえって1歩前に進める。捕食者は満腹でひと休みするので、少し引き離せる。
+        /// 食べられる → お腹がゴロゴロ → うんちになって「次の足場」へ飛ばされる → 結果画面。
+        /// ただし結果画面の下で、うんちはまだ生きている（触ると続きが遊べる隠し要素。ContinueAsPoop）。
         /// </summary>
         IEnumerator EatSequence()
         {
@@ -271,15 +292,6 @@ namespace JumpGame
             _sfx.Gulp();
             yield return new WaitForSeconds(0.5f);
 
-            if (_isPoop)
-            {
-                // うんちの姿でもう一度食べられたら、今度こそおしまい
-                _predator.Squish(6f);
-                yield return new WaitForSeconds(0.35f);
-                GameOver(eaten: true);
-                yield break;
-            }
-
             // ③ お腹がゴロゴロ → 次の足場におしりを向ける
             _predator.Shake(0.5f);
             _sfx.Rumble();
@@ -312,32 +324,77 @@ namespace JumpGame
             _predator.SetMouth(0f);
             _eating = false;
 
-            // ⑤ 隠し要素：うんちはまだ生きている。しばらくの間に押すと、うんちのまま遊び続けられる。
-            //    「押して」とは出さず、ときどき、ぷるっと震えるだけ。気づいた人だけが続けられる
-            _player.SetInputEnabled(true);
-            float waited = 0f, wobble = 0.6f;
-            while (waited < config.poopWindow && _player.Current == PlayerController.State.Idle)
-            {
-                waited += Time.deltaTime;
-                wobble -= Time.deltaTime;
-                if (wobble <= 0f) { _player.Squish(3.5f); wobble = 0.85f; }
-                yield return null;
-            }
-            if (_player.Current == PlayerController.State.Idle)
-            {
-                _player.SetInputEnabled(false);
-                GameOver(eaten: true);
-                yield break;
-            }
+            // ⑤ いったん「GAME OVER」を出す。でも、うんちは画面の下でまだ生きている
+            yield return new WaitForSeconds(0.45f);
+            GameOver(Hud.End.Eaten, poopChance: true);
+        }
+
+        /// <summary>
+        /// 隠し要素：結果画面でうんちを触った → 結果画面が引っ込んで、うんちのまま続きが遊べる。
+        /// 気づいた人へのごほうびは、音と粒だけ（文字では何も出さない）。
+        /// </summary>
+        IEnumerator ContinueAsPoop()
+        {
+            _poopChance = false;
             _isPoop = true;
-            _sfx.Revive(); // 気づいた人へのごほうびの音（文字では何も出さない）
-            _fx.Burst(_player.transform.position, new[] { PoopColor, _palette.body, _palette.accent }, 8, 0.7f);
+            CurrentPhase = Phase.Playing;
+            _hud.HideResult();
+            _sfx.Revive();
+            _player.Squish(-8f);
+            _fx.Burst(_player.transform.position, new[] { PoopColor, _palette.body, _palette.accent }, 10, 0.8f);
+            _rig.SetTarget(_current.TopCenter, _next.TopCenter);
+            yield return new WaitForSeconds(0.25f);
+            _player.SetInputEnabled(true);
             yield return new WaitForSeconds(config.predatorNap);
             if (CurrentPhase == Phase.Playing && !_eating)
             {
                 _predator.SetSleeping(false);
+                _chasing = true;
                 _hopTimer = 0f;
             }
+        }
+
+        /// <summary>うんちの姿で追いつかれた：はらぺこが上から落ちてきて、ぺしゃんこ。今度こそおしまい。</summary>
+        IEnumerator StompSequence()
+        {
+            _eating = true;
+            _player.SetInputEnabled(false);
+            _player.BeEaten(); // 動けなくする
+            _sfx.StopCharge();
+            _rig.SetCharge(0f);
+            var at = _player.transform.position;
+
+            // まだ真上にいなければ、うんちの真上へ高く跳ぶ
+            var d = _predator.transform.position - at;
+            d.y = 0f;
+            if (d.magnitude > 0.25f)
+            {
+                _predator.HopTo(_current, _pIdx, at);
+                yield return null;
+                while (_predator.IsMoving) yield return null;
+            }
+
+            // ぺしゃっ
+            _predator.SetBusy(true);
+            _player.Flatten();
+            _sfx.Stomp(0.9f);
+            _sfx.Pop();
+            _rig.Kick(2.2f);
+            _fx.Burst(at, new[] { PoopColor, Color.Lerp(PoopColor, Color.black, 0.3f) }, 12, 1f);
+            _predator.Squish(-6f);
+            yield return new WaitForSeconds(0.5f);
+            // ひょいっと1歩戻って、ぺしゃんこのうんちを見せる
+            var back = _path[_pIdx - 1];
+            if (back != null)
+            {
+                _predator.HopTo(back, _pIdx - 1);
+                yield return null;
+                while (_predator.IsMoving) yield return null;
+                _predator.SetBusy(true);
+                _predator.FaceToward(at);
+            }
+            yield return new WaitForSeconds(0.6f);
+            GameOver(Hud.End.Stomped);
         }
 
         // ---------------------------------------------------------------- キャラから届く知らせ
@@ -451,23 +508,42 @@ namespace JumpGame
             var fallen = _player.transform.position;
             fallen.y = config.topY;
             _rig.SetTarget(_current.TopCenter, fallen);
-            GameOver(eaten: false);
+            GameOver(Hud.End.Fell);
         }
 
-        void GameOver(bool eaten)
+        void GameOver(Hud.End end, bool poopChance = false)
         {
             CurrentPhase = Phase.Over;
             _chasing = false;
             _overTime = 0f;
+            _poopChance = poopChance;
+            _wobbleT = 0.6f;
             // 最高記録はPCの中に保存して、次に遊ぶときも覚えておく
             int prev = PlayerPrefs.GetInt(BestKey, 0);
-            bool isNewBest = Score > prev;
+            bool isNewBest = Score > _bestAtStart; // うんちで続けたあとも「始めたときの記録」と比べる
             int best = Mathf.Max(Score, prev);
             PlayerPrefs.SetInt(BestKey, best);
             PlayerPrefs.Save();
             // うんちのまま遊んだ人にだけ、こっそり1行増える
             string stats = $"PERFECT  {_perfects}      COMBO  x{_bestStreak}" + (_isPoop ? "\nPOOP JUMP!" : "");
-            _hud.ShowResult(eaten, Score, best, isNewBest, stats);
+            _hud.ShowResult(end, Score, best, isNewBest, stats, poopChance);
+            if (poopChance)
+            {
+                // うんちが結果画面の下に見えるよう、カメラの注目点を奥へずらす（うんちが画面の下寄りに来る）
+                var f = cam.transform.forward;
+                f.y = 0f;
+                var look = _player.transform.position + f.normalized * PoopLookAhead;
+                _rig.SetTarget(look, look);
+            }
+        }
+
+        public static float PoopLookAhead = 3.4f;
+
+        /// <summary>画面上の点 screen が、うんちに触れているか。</summary>
+        bool TouchesPoop(Vector2 screen)
+        {
+            var sp = cam.WorldToScreenPoint(_player.transform.position + Vector3.up * 0.3f);
+            return sp.z > 0f && Vector2.Distance(new Vector2(sp.x, sp.y), screen) < Screen.height * 0.08f;
         }
 
         void Restart()

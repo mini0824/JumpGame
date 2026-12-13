@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>作品紹介 PUSH &amp; JUMP</title>
+<title>作品紹介 JUUUMP!</title>
 <style>
   @page { size: A4 landscape; margin: 0; }
   :root { --ink: #262033; --sub: #6B6478; --paper: #FBF8F3; --line: #E6DFD3; --lav: #DCCFFA; --lav-d: #7C63C9;
@@ -38,7 +38,6 @@
   .fill { background: #FFF3B0; padding: 0 1.5mm; }
   .note { font-size: 9pt; color: var(--sub); }
   .tag { display: inline-block; font-size: 8.5pt; font-weight: 700; padding: .5mm 2.2mm; border-radius: 1mm; margin-right: 1.5mm; vertical-align: 1px; }
-  .t-me { background: #FFE3DF; color: #C8392F; } .t-ai { background: #E4DCFA; color: #5B43A8; }
 </style>
 </head>
 <body>
@@ -48,7 +47,7 @@
   <div class="row" style="height:100%;align-items:center">
     <div style="flex:0 0 112mm">
       <div class="kicker">Unity 3D ゲーム ／ 作品紹介</div>
-      <h1 style="white-space:nowrap">PUSH &amp; JUMP</h1>
+      <h1 style="white-space:nowrap">JUUUMP!<span style="font-size:15pt;font-weight:400;margin-left:3mm">ジャーンプ</span></h1>
       <p class="lead" style="margin-top:7mm">長押しで溜めて、跳んで、逃げ切れ。<br><span class="accent">食べられても、まだ終わらない。</span></p>
       <div class="box" style="margin-top:10mm;background:rgba(255,255,255,.75)">
         <p><b>同梱物</b>　遊べる Windows 版（Game\JumpGame.exe）／ソースコード／この資料</p>
@@ -78,20 +77,21 @@
   <div class="no">2</div>
 </section>
 
-<!-- 3 うんちで復活 -->
+<!-- 3 うんちの隠し要素 -->
 <section class="page">
   <div class="kicker">いちばんの見どころ</div>
   <h2>食べられても、<span class="accent">うんちのまま跳べる</span>。</h2>
   <div class="shots">
-    <div class="shot" style="width:48mm"><img src="img/s_eat1.png" style="height:84mm"><p><span class="n">1</span>追いつかれて、ぱくっ</p></div>
-    <div class="shot" style="width:48mm"><img src="img/s_eat2.png" style="height:84mm"><p><span class="n">2</span>うんちで次の足場へ</p></div>
-    <div class="shot" style="width:48mm"><img src="img/s_eat3.png" style="height:84mm"><p><span class="n">3</span>終わり…？</p></div>
-    <div class="shot" style="width:48mm"><img src="img/s_eat4.png" style="height:84mm"><p><span class="n">4</span>押してみると…</p></div>
-    <div class="shot" style="width:48mm"><img src="img/s_eat5.png" style="height:84mm"><p><span class="n">5</span>うんちのまま跳べる！</p></div>
+    <div class="shot" style="width:40mm"><img src="img/s_eat1.png" style="height:71mm"><p><span class="n">1</span>追いつかれて、ぱくっ</p></div>
+    <div class="shot" style="width:40mm"><img src="img/s_eat2.png" style="height:71mm"><p><span class="n">2</span>うんちで次の足場へ</p></div>
+    <div class="shot" style="width:40mm"><img src="img/s_eat3.png" style="height:71mm"><p><span class="n">3</span>GAME OVER…？</p></div>
+    <div class="shot" style="width:40mm"><img src="img/s_eat4.png" style="height:71mm"><p><span class="n">4</span>うんちを触ると…</p></div>
+    <div class="shot" style="width:40mm"><img src="img/s_eat5.png" style="height:71mm"><p><span class="n">5</span>うんちのまま続く！</p></div>
+    <div class="shot" style="width:40mm"><img src="img/s_eat6.png" style="height:71mm"><p><span class="n">6</span>次は、ぺしゃんこ</p></div>
   </div>
   <div class="row" style="margin-top:7mm">
-    <div class="col box"><p><b>隠し要素</b>　画面では何も説明しない。うんちがときどき、ぷるっと震えるだけ。押してみた人だけが「本当に遊べるんだ！」と気づき、人に話したくなる仕掛け。</p></div>
-    <div class="col box"><p><b>ルール</b>　はらぺこは足場を1つずつ跳んで追ってくる。考え込むほど近づく。うんちのまま、もう一度食べられたら終わり。</p></div>
+    <div class="col box"><p><b>隠し要素</b>　GAME OVER の画面の下で、うんちがときどき、ぷるっと震えるだけ。画面では何も説明しない。触ってみた人だけが「まだ遊べるんだ！」と気づき、人に話したくなる仕掛け。</p></div>
+    <div class="col box"><p><b>ルール</b>　はらぺこは足場を1つずつ跳んで追ってくる。考え込むほど近づく。うんちの姿で追いつかれたら、今度は食べずに上から踏みつぶされて終わり。</p></div>
   </div>
   <div class="no">3</div>
 </section>
@@ -99,13 +99,13 @@
 <!-- 4 技術 -->
 <section class="page">
   <div class="kicker">プログラムの見どころ</div>
-  <h2>面接で、自分の言葉で説明できる仕組み</h2>
+  <h2>手ざわりと演出を支える仕組み</h2>
   <div class="grid3">
     <div class="box"><b>着地判定は計算で</b><p>物理エンジンを使わず、放物線の着地点が足場の天面の内側かを計算で決める。正確で軽く、テストしやすい。</p><div class="file">JumpMath.cs</div></div>
     <div class="box"><b>状態の切り替え</b><p>待機 → 溜め → 空中 → 着地／落下／食べられた。状態ごとに受け付ける操作を分けて、ありえない動きを防ぐ。</p><div class="file">PlayerController.cs</div></div>
     <div class="box"><b>係どうしをイベントでつなぐ</b><p>足場・キャラ・捕食者・カメラ・音・画面はおたがいを知らず、進行役だけがつなぐ。入れ替えやテストが楽。</p><div class="file">GameManager.cs</div></div>
     <div class="box"><b>ばねの式で手ごたえ</b><p>沈み・弾み・カメラの揺れを、1つの小さなばねの計算で動かす。押している間は粘り、離すと弾む。</p><div class="file">Spring.cs ／ Platform.cs</div></div>
-    <div class="box"><b>演出を順番どおりに書く</b><p>食べる → 噛む → うんちが飛ぶ → 押されるのを待つ、をコルーチンで上から順に書いた。時間の流れがコードの順番になる。</p><div class="file">GameManager.EatSequence</div></div>
+    <div class="box"><b>演出を順番どおりに書く</b><p>食べる → 噛む → うんちが飛ぶ → 結果画面、をコルーチンで上から順に書いた。時間の流れがコードの順番になる。</p><div class="file">GameManager.EatSequence</div></div>
     <div class="box"><b>素材ファイルなしで作る</b><p>効果音は波形の計算で、タイトルと点数の文字はマスの並びから作る。世界のブロックの見た目と UI をそろえた。</p><div class="file">SynthSfx.cs ／ BlockText.cs</div></div>
   </div>
   <p class="note" style="margin-top:5mm">ほかに：自動テスト（ジャンプの計算 9件）、シーンをコードで組み立て直せる仕組み、数値を ScriptableObject にまとめて調整。</p>
@@ -132,9 +132,10 @@
         <li>追ってくるのは、<b>巨大なガチョウ</b></li>
       </ul>
       <div class="box">
-        <p style="margin-bottom:2mm"><b>作り方（AI の使い方）</b></p>
-        <p><span class="tag t-ai">AI</span><b>Claude Code</b>（AI コーディングエージェント）に、コード・シーンの組み立て・効果音・試作モデルを作らせた。</p>
-        <p style="margin-top:2mm"><span class="tag t-me">自分</span>企画とルール、見た目と手ざわりの判断。毎回自分で遊んで、採用かやり直しかを決めた。</p>
+        <p style="margin-bottom:2mm"><b>次にやること</b></p>
+        <p>・ブラウザで遊べる版を公開する</p>
+        <p>・足場とキャラを、ピクニックの世界のモデルに差し替える</p>
+        <p>・はらぺこの種類を増やし、追い方に変化をつける</p>
       </div>
     </div>
   </div>

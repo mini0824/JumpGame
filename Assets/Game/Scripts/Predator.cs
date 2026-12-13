@@ -40,6 +40,8 @@ namespace JumpGame
         /// <summary>跳んで、次の足場に着いたとき。</summary>
         public event Action Arrived;
 
+        Vector3? _landAt; // null なら足場の真ん中へ。うんちを踏むときは、うんちの真上へ
+
         GameConfig _config;
         Platform _on, _target;
         int _targetIndex;
@@ -108,9 +110,10 @@ namespace JumpGame
         }
 
         /// <summary>道の index 番目の足場 p へ跳ぶ（少しかがんでから跳ぶ）。</summary>
-        public void HopTo(Platform p, int index)
+        public void HopTo(Platform p, int index, Vector3? landAt = null)
         {
             _target = p;
+            _landAt = landAt;
             _targetIndex = index;
             FaceToward(p.TopCenter);
             Current = State.Crouch;
@@ -169,11 +172,11 @@ namespace JumpGame
         void Launch()
         {
             _from = transform.position;
-            _to = _target.TopCenter;
+            _to = _landAt ?? _target.TopCenter;
             _to.y = _config.topY;
             float dist = Vector3.Distance(new Vector3(_from.x, 0f, _from.z), new Vector3(_to.x, 0f, _to.z));
             _duration = 0.34f + 0.03f * dist;
-            _height = 0.9f + 0.2f * dist;
+            _height = 0.9f + 0.2f * dist + (_landAt.HasValue ? 1.2f : 0f); // 踏むときは高く跳んで、上から落ちる
             _t = 0f;
             _scale.Velocity = 7f;
             if (_on != null) _on.Hit(-2f); // 蹴った足場が少し跳ね上がる

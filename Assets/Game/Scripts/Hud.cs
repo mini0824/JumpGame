@@ -11,12 +11,18 @@ namespace JumpGame
     /// デザインは、出てくるキャラクターの形と色から作る：
     ///  ・スタートボタンと「落ちた」ときの結果は、主人公（黄色い体・ピンクの帽子・黒い目）の顔
     ///  ・「食べられた」ときの結果は、はらぺこの口の中（紫のあご・白い歯・飛び出た目）
+    ///  ・うんちの姿で「踏まれた」ときの結果は、うんちの形（3段重ね）
     /// 世界がブロックでできているので、UI も角ばった板と「ブロック文字」でそろえ、
     /// 影は色を変えた板をずらして重ねる（ぼかし影や丸い角は使わない）。
     /// 言葉は、日本の小学生でも読めるくらいの簡単な英語だけにする。
     /// </summary>
     public class Hud : MonoBehaviour
     {
+        /// <summary>どうやって終わったか。結果のカードの形が変わる。</summary>
+        public enum End { Fell, Eaten, Stomped }
+
+        static readonly Color Poop = new Color(0.56f, 0.36f, 0.22f);
+
         Color _ink, _paper, _shade, _accent, _body;
         Predator.Colors _hunter;
         RectTransform _canvas;
@@ -44,9 +50,11 @@ namespace JumpGame
         }
         CanvasGroup _result;
         Image _dim;
-        Card _eatenCard, _fellCard, _card;
+        Card _eatenCard, _fellCard, _poopCard, _card;
         Spring _cardDrop;
         float _resultT = -1f;
+        float _cardY = -20f, _dimAlpha = 0.6f;
+        bool _hiding;
         int _finalScore;
         Color _dimColor;
 
@@ -82,10 +90,9 @@ namespace JumpGame
         {
             _title = Group("Title");
             var t = _title.transform;
-            BlockText.Create(t, "TitleA", 34f, _body, _ink, new Vector2(0.5f, 0.9f), Vector2.zero, 0.5f).Set("PUSH");
-            MakeText(t, "Amp", "&", 60, _ink, new Vector2(0.5f, 0.844f), Vector2.zero, FontStyle.Bold);
-            BlockText.Create(t, "TitleB", 34f, _accent, _ink, new Vector2(0.5f, 0.788f), Vector2.zero, 0.5f).Set("JUMP!");
-            MakeText(t, "Tag", "push  >>  jump", 44, _ink, new Vector2(0.5f, 0.725f), Vector2.zero, FontStyle.Bold);
+            // 長押しするほど遠くへ跳ぶので、名前も「ジャーンプ」と伸ばす
+            BlockText.Create(t, "Title", 29f, _accent, _ink, new Vector2(0.5f, 0.86f), Vector2.zero, 0.5f).Set("JUUUMP!");
+            MakeText(t, "Tag", "push  >>  jump", 44, _ink, new Vector2(0.5f, 0.79f), Vector2.zero, FontStyle.Bold);
 
             // スタートボタン＝主人公の顔（黄色い体にピンクの帽子、両脇に黒い目）
             _startButton = Slab(t, "Start", new Vector2(0.5f, 0.13f), new Vector2(600f, 160f), _body, _ink, 14f);
@@ -138,6 +145,7 @@ namespace JumpGame
 
             _eatenCard = BuildEatenCard(t);
             _fellCard = BuildFellCard(t);
+            _poopCard = BuildPoopCard(t);
             _result.alpha = 0f;
             _result.gameObject.SetActive(false);
         }
@@ -200,7 +208,33 @@ namespace JumpGame
             return c;
         }
 
-        /// <summary>どちらのカードにも入る中身：SCORE・点数・記録・内訳。</summary>
+        /// <summary>うんちの姿で踏まれたとき：うんちの形（下ほど広い3段重ね＋てっぺんのくるん）。</summary>
+        Card BuildPoopCard(Transform parent)
+        {
+            var c = new Card();
+            var dark = Color.Lerp(Poop, _ink, 0.45f);
+            c.Root = new GameObject("PoopCard", typeof(RectTransform)).GetComponent<RectTransform>();
+            c.Root.SetParent(parent, false);
+            c.Root.anchorMin = c.Root.anchorMax = new Vector2(0.5f, 0.5f);
+            c.Root.sizeDelta = new Vector2(860f, 1120f);
+            var r = c.Root;
+            Slab(r, "Tier1", new Vector2(0.5f, 0.5f), new Vector2(860f, 470f), Poop, dark, 22f).anchoredPosition = new Vector2(0f, -325f);
+            Slab(r, "Tier2", new Vector2(0.5f, 0.5f), new Vector2(720f, 380f), Poop, dark, 18f).anchoredPosition = new Vector2(0f, 90f);
+            Slab(r, "Tier3", new Vector2(0.5f, 0.5f), new Vector2(580f, 290f), Poop, dark, 16f).anchoredPosition = new Vector2(0f, 420f);
+            Slab(r, "Tip", new Vector2(0.5f, 0.5f), new Vector2(190f, 80f), Poop, dark, 12f).anchoredPosition = new Vector2(50f, 605f);
+            foreach (var sx in new[] { -1f, 1f })
+                Box(r, "Eye", new Vector2(280f * sx, 80f), new Vector2(44f, 80f), _ink);
+            MakeText(r, "Title", "GAME OVER", 76, _paper, new Vector2(0.5f, 0.5f), new Vector2(0f, 450f), FontStyle.Bold);
+            MakeText(r, "Why", "you got stepped on...", 38, new Color(1f, 1f, 1f, 0.8f), new Vector2(0.5f, 0.5f), new Vector2(0f, 368f), FontStyle.Bold);
+            FillCommon(c, _paper, _paper, dark, Poop);
+            c.Retry = Slab(r, "Retry", new Vector2(0.5f, 0.5f), new Vector2(520f, 130f), _paper, dark, 12f);
+            c.Retry.anchoredPosition = new Vector2(0f, -430f);
+            MakeText(c.Retry, "Label", "RETRY", 64, Poop, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
+            c.Root.gameObject.SetActive(false);
+            return c;
+        }
+
+        /// <summary>どのカードにも入る中身：SCORE・点数・記録・内訳。</summary>
         void FillCommon(Card c, Color text, Color digits, Color digitShadow, Color behind)
         {
             var r = c.Root;
@@ -255,16 +289,23 @@ namespace JumpGame
             _popupT = 0f;
         }
 
-        /// <summary>結果画面を出す。eaten = 食べられて終わったか（false なら落ちた）。</summary>
-        public void ShowResult(bool eaten, int score, int best, bool newBest, string stats)
+        /// <summary>
+        /// 結果画面を出す。poopChance = 下にうんちを見せておく（隠し要素）。
+        /// そのときはカードを小さめにして上へ寄せ、暗幕も薄くする。
+        /// </summary>
+        public void ShowResult(End end, int score, int best, bool newBest, string stats, bool poopChance = false)
         {
             SetGameplayVisible(false);
             _message.text = "";
             _result.gameObject.SetActive(true);
-            _card = eaten ? _eatenCard : _fellCard;
-            (eaten ? _fellCard : _eatenCard).Root.gameObject.SetActive(false);
-            _card.Root.gameObject.SetActive(true);
-            _dimColor = eaten ? Color.Lerp(_hunter.body, Color.black, 0.2f) : Color.Lerp(_shade, _ink, 0.3f);
+            _hiding = false;
+            _card = end == End.Eaten ? _eatenCard : end == End.Stomped ? _poopCard : _fellCard;
+            foreach (var cc in new[] { _eatenCard, _fellCard, _poopCard })
+                cc.Root.gameObject.SetActive(cc == _card);
+            _dimColor = end == End.Eaten ? Color.Lerp(_hunter.body, Color.black, 0.2f) : Color.Lerp(_shade, _ink, 0.3f);
+            _dimAlpha = poopChance ? 0.3f : 0.6f;
+            _cardY = poopChance ? 230f : -20f;
+            _card.Root.localScale = Vector3.one * (poopChance ? 0.74f : 1f);
             _finalScore = score;
             _card.Score.Set("0");
             _card.NewBest.gameObject.SetActive(newBest);
@@ -274,6 +315,13 @@ namespace JumpGame
             _resultT = 0f;
             _cardDrop.Value = -1600f; // 下から勢いよく上がってきて、少し行き過ぎて止まる
             _cardDrop.Velocity = 0f;
+        }
+
+        /// <summary>結果画面を引っ込めて、遊ぶ画面に戻す（うんちを触ったとき）。</summary>
+        public void HideResult()
+        {
+            _hiding = true;
+            SetGameplayVisible(true);
         }
 
         // ---------------------------------------------------------------- 毎フレーム
@@ -313,15 +361,22 @@ namespace JumpGame
             }
 
             // ③ 結果画面：暗幕 → カードが上がってくる → 点数が数え上がる
-            if (_resultT >= 0f && _card != null)
+            if (_resultT >= 0f && _card != null && _hiding)
+            {
+                // 引っ込むとき：カードが下へ落ちながら消える
+                _result.alpha = Mathf.MoveTowards(_result.alpha, 0f, dt * 4f);
+                _card.Root.anchoredPosition += Vector2.down * (2600f * dt);
+                if (_result.alpha <= 0f) { _result.gameObject.SetActive(false); _resultT = -1f; _hiding = false; }
+            }
+            else if (_resultT >= 0f && _card != null)
             {
                 _resultT += dt;
                 var dc = _dimColor;
-                dc.a = Mathf.Clamp01(_resultT / 0.3f) * 0.6f;
+                dc.a = Mathf.Clamp01(_resultT / 0.3f) * _dimAlpha;
                 _dim.color = dc;
                 _result.alpha = Mathf.Clamp01(_resultT / 0.15f);
                 _cardDrop.Step(0f, 160f, 15f, dt);
-                _card.Root.anchoredPosition = new Vector2(0f, _cardDrop.Value - 20f);
+                _card.Root.anchoredPosition = new Vector2(0f, _cardDrop.Value + _cardY);
                 float k = Mathf.Clamp01((_resultT - 0.35f) / 0.6f);
                 _card.Score.Set(Mathf.RoundToInt(_finalScore * (1f - (1f - k) * (1f - k))).ToString());
                 _card.Retry.localScale = Vector3.one * (1f + 0.04f * Mathf.Sin(_time * 5f));

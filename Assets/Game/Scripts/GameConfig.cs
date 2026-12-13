@@ -76,10 +76,8 @@ namespace JumpGame
         [Tooltip("これより離れたら、急いで跳んで追いつく（足場の数）")]
         public int predatorMaxGap = 3;
         public float predatorCatchUpInterval = 0.35f;
-        [Tooltip("うんちで出した後、ひと休みする秒数")]
+        [Tooltip("うんちを触って続けたあと、はらぺこがひと休みする秒数")]
         public float predatorNap = 2.4f;
-        [Tooltip("うんちで出されたあと、押せば続けられる時間（秒）。過ぎたら結果画面")]
-        public float poopWindow = 3.2f;
 
         [Header("カメラ")]
         public float cameraPitch = 50f;

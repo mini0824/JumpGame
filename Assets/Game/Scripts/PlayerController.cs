@@ -82,6 +82,9 @@ namespace JumpGame
 
         public void Squish(float amount) => _scaleSpring.Velocity += amount;
 
+        /// <summary>踏みつぶされた形（平たく広がる）。</summary>
+        public void Flatten() => _pivot.localScale = new Vector3(1.8f, 0.22f, 1.8f) * _config.playerScale;
+
         /// <summary>足場 on の上に置き直して、また遊べる状態にする（うんちの姿はそのまま）。</summary>
         public void PlaceOn(Platform on, Platform next)
         {

@@ -21,7 +21,7 @@ namespace JumpGame.EditorTools
             PlayerSettings.resizableWindow = true;
             PlayerSettings.defaultIsNativeResolution = false;
             PlayerSettings.runInBackground = true;
-            PlayerSettings.productName = "PUSH & JUMP";
+            PlayerSettings.productName = "JUUUMP!";
 
             var options = new BuildPlayerOptions
             {
@@ -44,7 +44,7 @@ namespace JumpGame.EditorTools
         [MenuItem("JumpGame/Build Web (unityroom)")]
         public static string BuildWeb()
         {
-            PlayerSettings.productName = "PUSH & JUMP";
+            PlayerSettings.productName = "JUUUMP!";
             PlayerSettings.defaultWebScreenWidth = 540;
             PlayerSettings.defaultWebScreenHeight = 960;
             PlayerSettings.runInBackground = true;
