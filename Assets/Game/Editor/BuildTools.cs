@@ -11,13 +11,13 @@ namespace JumpGame.EditorTools
     {
         public const string WindowsPath = "Builds/Windows/JumpGame.exe";
 
-        [MenuItem("JumpGame/Build Windows (portrait window)")]
+        [MenuItem("JumpGame/Build Windows")]
         public static string BuildWindows()
         {
-            // スマホと同じ縦長の画面を、PCではウィンドウで再現する（大きさは変えられる）
+            // PC向けの横長ウィンドウ（大きさは変えられる）。スマホの縦長はあとで対応する
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 540;
-            PlayerSettings.defaultScreenHeight = 960;
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.resizableWindow = true;
             PlayerSettings.defaultIsNativeResolution = false;
             PlayerSettings.runInBackground = true;

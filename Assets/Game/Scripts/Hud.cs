@@ -22,7 +22,7 @@ namespace JumpGame
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.referenceResolution = new Vector2(1920f, 1080f); // まずはPC向けの横長。スマホの縦長はあとで対応
             scaler.matchWidthOrHeight = 0.5f;
 
             _score = MakeText(canvasGo.transform, "Score", 150, TextAnchor.UpperLeft, new Vector2(0f, 1f), new Vector2(64f, -56f), FontStyle.Bold);

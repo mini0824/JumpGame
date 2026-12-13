@@ -85,7 +85,7 @@ namespace JumpGame
 
             float s = size.x + TopOverhang; // 天面の一辺（当たり判定と同じ）
             var built = PicnicProps.Build((PicnicProps.Kind)kind, visual, s, _config.groundY,
-                _palette.platformSides[side], _palette.accent, _config.perfectRadius * 2f, _mats);
+                _palette.platformSides[side], _palette.accent, _mats);
 
             var p = root.gameObject.AddComponent<Platform>();
             p.Init(new Vector2(s, s), visual, built.Top, built.Paint, _config);

@@ -31,6 +31,6 @@ MonoBehaviour:
   platformPress: 0.6
   cameraPitch: 50
   cameraYaw: 45
-  cameraDistance: 40
+  cameraDistance: 31
   cameraFov: 22
   cameraSmoothTime: 0.35

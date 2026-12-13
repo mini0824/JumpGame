@@ -7,7 +7,6 @@ namespace JumpGame
     ///
     /// どの足場も同じ決まりで作る：
     ///  - 天面のグループ（Top）は、原点が天面の高さ（y=0）。押されたときはこのグループごと潰す
-    ///  - 天面の真ん中に、「ぴったり」の範囲と同じ大きさの目印を置く（どこを狙えばいいか見てわかる）
     ///  - 天面は白にしない（白いマシュマロが埋もれないように）
     ///  - 着地で色が変わるのは「天面の板」（Paint）
     /// </summary>
@@ -32,8 +31,7 @@ namespace JumpGame
         /// <param name="s">天面の一辺（当たり判定と同じ）</param>
         /// <param name="side">この足場の色（パレットの柱の色）</param>
         /// <param name="accent">パレットの差し色</param>
-        /// <param name="mark">真ん中の目印の一辺（「ぴったり」の範囲の直径）</param>
-        public static Built Build(Kind kind, Transform visual, float s, float groundY, Color side, Color accent, float mark, MaterialCache m)
+        public static Built Build(Kind kind, Transform visual, float s, float groundY, Color side, Color accent, MaterialCache m)
         {
             var top = new GameObject("Top").transform;
             top.SetParent(visual, false);
@@ -55,7 +53,6 @@ namespace JumpGame
                     m.Box("Handle", visual, new Vector3(hx + 0.08f, -1.35f, 0f), new Vector3(0.42f, 0.2f, 0.26f), side);
                     b.Paint = Slab(m, top, s - 0.2f, Cocoa);           // ココアの表面
                     Rim(m, top, s, 0.11f, pastel);                    // 縁
-                    Mark(m, top, mark, Foam);
                     break;
 
                 case Kind.Plates:
@@ -70,7 +67,6 @@ namespace JumpGame
                     }
                     b.Paint = Slab(m, top, s, pastel);
                     Rim(m, top, s, 0.1f, side, 0.05f);                // 少し立ち上がったお皿の縁
-                    Mark(m, top, mark, Cream);
                     break;
                 }
 
@@ -90,7 +86,6 @@ namespace JumpGame
                     }
                     b.Paint = Slab(m, top, s, Bread);
                     Rim(m, top, s, 0.1f, Crust);                      // パンの耳
-                    Mark(m, top, mark, Tomato);
                     break;
                 }
 
@@ -110,7 +105,6 @@ namespace JumpGame
                         m.Box("Check", top, new Vector3((x - 1.5f) * cell, 0.004f, (z - 1.5f) * cell),
                               new Vector3(cell, 0.01f, cell), Color.Lerp(side, Color.white, 0.3f), false);
                     }
-                    Mark(m, top, mark, accent, 0.012f);
                     break;
                 }
 
@@ -126,7 +120,6 @@ namespace JumpGame
                     }
                     b.Paint = Slab(m, top, s, Lid);
                     Rim(m, top, s, 0.1f, WoodDark);
-                    Mark(m, top, mark, side);                          // ふたの上のナプキン
                     break;
                 }
             }
@@ -149,12 +142,6 @@ namespace JumpGame
             m.Box("Rim", top, new Vector3(0f, y, -(s - t) * 0.5f), new Vector3(s, h, t), c);
             m.Box("Rim", top, new Vector3((s - t) * 0.5f, y, 0f), new Vector3(t, h, s - 2 * t), c);
             m.Box("Rim", top, new Vector3(-(s - t) * 0.5f, y, 0f), new Vector3(t, h, s - 2 * t), c);
-        }
-
-        /// <summary>真ん中の目印。大きさ＝「ぴったり」の範囲。</summary>
-        static void Mark(MaterialCache m, Transform top, float size, Color c, float y = 0.006f)
-        {
-            m.Box("Mark", top, new Vector3(0f, y, 0f), new Vector3(size, 0.012f, size), c, false);
         }
 
         /// <summary>角を一段削った柱（3つの箱を十字に重ねる）。</summary>
