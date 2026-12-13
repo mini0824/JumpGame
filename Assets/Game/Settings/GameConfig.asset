@@ -19,10 +19,10 @@ MonoBehaviour:
   jumpDurationPerUnit: 0.04
   jumpBaseHeight: 0.8
   jumpHeightPerUnit: 0.18
-  platformSizeMin: 1.3
-  platformSizeMax: 2.3
-  gapMin: 0.6
-  gapMax: 2.4
+  platformSizeMin: 1.1
+  platformSizeMax: 2
+  gapMin: 1
+  gapMax: 3
   perfectRadius: 0.25
   topY: 0
   groundY: -6

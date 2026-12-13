@@ -29,6 +29,8 @@ namespace JumpGame
         bool _held;            // 押されている間は粘りのある動き、離したら弾む動き
         Spring _appear;        // 出てくるとき、上から落ちてきて弾む
         Spring _pop;           // 「ぴったり」で天面がぽんと膨らむ
+        Transform _mark;       // 真ん中の目印（「ぴったり」が続いている間だけ、次の足場に出る）
+        float _markSize, _markT;
 
         public void Init(Vector2 size, Transform visual, Transform top, GameConfig config)
         {
@@ -38,6 +40,24 @@ namespace JumpGame
             _topBase = top.localScale;
             _topRenderer = top.GetComponent<MeshRenderer>();
             _config = config;
+        }
+
+        /// <summary>
+        /// 真ん中の目印を出す。「ぴったり」に着地すると、次の足場にだけ出る（ごほうび）。
+        /// 外すと次からは出ないので、「続けたい」気持ちになる。目印は柱の色の小さな四角で、ゆっくり脈打つ。
+        /// </summary>
+        public void ShowCenterMark(MaterialCache mats, Color color, float size)
+        {
+            if (_mark != null || _visual == null) return;
+            _markSize = size;
+            _markT = 0f;
+            _mark = mats.Box("CenterMark", _visual, new Vector3(0f, 0.012f, 0f), new Vector3(0f, 0.03f, 0f), color, false).transform;
+        }
+
+        public void HideCenterMark()
+        {
+            if (_mark != null) Destroy(_mark.gameObject);
+            _mark = null;
         }
 
         /// <summary>新しく出てきた足場を、上から「ストン」と落として見せる。</summary>
@@ -92,6 +112,15 @@ namespace JumpGame
                 float thick = Mathf.Clamp(1f - s * 0.25f, 0.6f, 1.4f);
                 _top.localScale = new Vector3(_topBase.x * wide, _topBase.y * thick, _topBase.z * wide);
                 _top.localPosition = new Vector3(0f, -_topBase.y * thick * 0.5f, 0f); // 天面の高さは保つ
+            }
+
+            if (_mark != null)
+            {
+                // 足場が落ちてきてから、ぽんと出て、そのあとはゆっくり脈打つ
+                _markT += dt;
+                float k = Mathf.Clamp01((_markT - 0.3f) / 0.18f);
+                float pop = k < 1f ? k * (1f + 0.4f * Mathf.Sin(k * Mathf.PI)) : 1f + 0.08f * Mathf.Sin((_markT - 0.48f) * 4f);
+                _mark.localScale = new Vector3(_markSize * pop, 0.03f, _markSize * pop);
             }
         }
     }

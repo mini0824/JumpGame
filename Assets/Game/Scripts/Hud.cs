@@ -29,7 +29,8 @@ namespace JumpGame
 
         // ① タイトル
         CanvasGroup _title;
-        RectTransform _startButton;
+        RectTransform _pad, _padFace, _gaugeFill;
+        Text _padLabel;
         Text _titleBest;
         float _titleAlpha = 1f;
 
@@ -92,15 +93,24 @@ namespace JumpGame
             var t = _title.transform;
             // 長押しするほど遠くへ跳ぶので、名前も「ジャーンプ」と伸ばす
             BlockText.Create(t, "Title", 29f, _accent, _ink, new Vector2(0.5f, 0.86f), Vector2.zero, 0.5f).Set("JUUUMP!");
-            MakeText(t, "Tag", "push  >>  jump", 44, _ink, new Vector2(0.5f, 0.79f), Vector2.zero, FontStyle.Bold);
 
-            // スタートボタン＝主人公の顔（黄色い体にピンクの帽子、両脇に黒い目）
-            _startButton = Slab(t, "Start", new Vector2(0.5f, 0.13f), new Vector2(600f, 160f), _body, _ink, 14f);
-            Box(_startButton, "Cap", new Vector2(0f, 62f), new Vector2(600f, 36f), _accent);
-            Box(_startButton, "EyeL", new Vector2(-218f, -14f), new Vector2(26f, 44f), _ink);
-            Box(_startButton, "EyeR", new Vector2(218f, -14f), new Vector2(26f, 44f), _ink);
-            MakeText(_startButton, "Label", "START", 64, _ink, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), FontStyle.Bold);
-            _titleBest = MakeText(t, "Best", "", 42, _ink, new Vector2(0.5f, 0.06f), Vector2.zero, FontStyle.Bold);
+            // 始め方の見本：押すと沈むボタン（主人公の顔：黄色い体・ピンクの帽子・黒い目）と、溜まっていくゲージ。
+            // 「HOLD」で沈んでゲージが溜まり、離すと「JUMP!」と跳ね上がる、をくり返して見せる。
+            // （押せるボタンに見えると「START を押す」と思われ、短いクリックで跳んでしまうため、見本は絵として見せるだけ）
+            _pad = new GameObject("HowTo", typeof(RectTransform)).GetComponent<RectTransform>();
+            _pad.SetParent(t, false);
+            _pad.anchorMin = _pad.anchorMax = new Vector2(0.5f, 0.15f);
+            _pad.sizeDelta = new Vector2(560f, 150f);
+            Box(_pad, "Side", new Vector2(14f, -14f), new Vector2(560f, 150f), _ink);
+            _padFace = Box(_pad, "Face", Vector2.zero, new Vector2(560f, 150f), _body);
+            Box(_padFace, "Cap", new Vector2(0f, 57f), new Vector2(560f, 36f), _accent);
+            Box(_padFace, "EyeL", new Vector2(-206f, -14f), new Vector2(26f, 44f), _ink);
+            Box(_padFace, "EyeR", new Vector2(206f, -14f), new Vector2(26f, 44f), _ink);
+            _padLabel = MakeText(_padFace, "Label", "HOLD", 64, _ink, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), FontStyle.Bold);
+            Box(_pad, "GaugeBack", new Vector2(0f, -132f), new Vector2(560f, 30f), new Color(_ink.r, _ink.g, _ink.b, 0.18f));
+            _gaugeFill = Box(_pad, "GaugeFill", new Vector2(-280f, -132f), new Vector2(0f, 30f), _accent);
+            _gaugeFill.pivot = new Vector2(0f, 0.5f);
+            _titleBest = MakeText(t, "Best", "", 42, _ink, new Vector2(0.5f, 0.045f), Vector2.zero, FontStyle.Bold);
         }
 
         void BuildPlay()
@@ -336,8 +346,15 @@ namespace JumpGame
             {
                 _title.alpha = Mathf.MoveTowards(_title.alpha, _titleAlpha, dt * 4f);
                 if (_title.alpha <= 0f) _title.gameObject.SetActive(false);
-                float s = Mathf.Sin(_time * 4f);
-                _startButton.localScale = new Vector3(1f - 0.02f * s, 1f + 0.035f * s, 1f);
+                // 2.2秒でくり返す：0〜1.3秒は押して溜める、そのあと離してジャンプ
+                float c = Mathf.Repeat(_time, 2.2f);
+                bool holding = c < 1.3f;
+                float charge = holding ? c / 1.3f : 1f - Mathf.Clamp01((c - 1.3f) / 0.25f);
+                _gaugeFill.sizeDelta = new Vector2(560f * charge, 30f);
+                _padFace.anchoredPosition = holding ? new Vector2(10f, -10f) : Vector2.zero; // 押されて沈む
+                _padLabel.text = holding ? "HOLD" : "JUMP!";
+                float bounce = holding ? 1f - 0.04f * charge : 1f + 0.12f * Mathf.Exp(-(c - 1.3f) * 9f);
+                _padFace.localScale = new Vector3(2f - bounce, bounce, 1f);
             }
 
             // ② 「ぴったり」などの表示：ぽんと大きく出て、上に浮かびながら消える

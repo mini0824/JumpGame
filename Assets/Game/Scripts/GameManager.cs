@@ -315,6 +315,7 @@ namespace JumpGame
             _player.transform.position = to;
             _player.Squish(-9f);
             _next.Hit(5f);
+            _next.HideCenterMark();
             _fx.Dust(to, PoopColor, 8);
             _sfx.Fall(); // 「終わった」と思わせる音
             _perfectStreak = 0;
@@ -455,8 +456,12 @@ namespace JumpGame
             }
             _hud.SetScore(Score);
             _sfx.Land(_perfectStreak, perfect);
+            p.HideCenterMark();
             AdvanceTo(p);
             _player.SetPlatforms(_current, _next);
+            // 「ぴったり」が続いている間だけ、次の足場に真ん中の目印が出る（外すと消える）
+            if (perfect)
+                _next.ShowCenterMark(_mats, Color.Lerp(_next.SideColor, Color.white, 0.25f), config.perfectRadius * 2f);
 
             // 最初の足場から1歩進めたら、はらぺこが目を覚ます
             // （その場で小さく跳んだだけでは起こさない。始まってすぐ食べられないように）
@@ -487,6 +492,8 @@ namespace JumpGame
             var lit = Color.Lerp(p.SideColor, Color.white, 0.12f);
             p.LightUp(_mats.Get(lit), 2.6f);
             _fx.Burst(at, new[] { lit, _palette.body, _palette.accent }, 8 + 3 * lv, 1f + 0.12f * lv);
+            // 足場の縁から四角い波紋が広がる。連続するほど輪が増えて、遠くまで届く
+            _fx.Ripple(p.TopCenter, p.Size.x * 0.5f, Color.Lerp(lit, Color.white, 0.55f), 2 + Mathf.Min(lv, 2), 1.6f + 0.25f * lv);
             _rig.Kick(1.6f + 0.35f * lv);
             float stop = Mathf.Min(config.hitStop + config.hitStopPerStreak * lv, config.hitStopMax);
             StartCoroutine(HitStop(stop));

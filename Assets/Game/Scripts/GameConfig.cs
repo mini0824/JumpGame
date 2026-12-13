@@ -14,6 +14,8 @@ namespace JumpGame
         public float maxChargeTime = 1.6f;
         [Tooltip("一瞬タップしたときの飛距離")]
         public float minJumpDistance = 0.6f;
+        [Tooltip("これより短く押して離したら、前へ進まずその場でぴょんと跳ねる（秒）。スタートのつもりのクリックで落ちないように")]
+        public float tapHopTime = 0.14f;
         [Tooltip("1秒溜めるごとに伸びる飛距離")]
         public float distancePerSecond = 3.2f;
 
@@ -38,12 +40,12 @@ namespace JumpGame
 
         [Header("難易度（進むほど難しく）")]
         [Tooltip("この個数だけ進むと、いちばん難しい設定になる")]
-        public int difficultyRampCount = 60;
+        public int difficultyRampCount = 40;
         [Tooltip("いちばん難しいときの足場の大きさ（最小・最大）")]
-        public float platformSizeMinHard = 0.9f;
-        public float platformSizeMaxHard = 1.5f;
+        public float platformSizeMinHard = 0.75f;
+        public float platformSizeMaxHard = 1.25f;
         [Tooltip("いちばん難しいときの、すき間の最大")]
-        public float gapMaxHard = 3.0f;
+        public float gapMaxHard = 3.8f;
         [Tooltip("この個数ごとに、大きく近い「ひと休み」の足場を出す（0で出さない）")]
         public int breatherEvery = 12;
 
@@ -71,10 +73,10 @@ namespace JumpGame
         [Tooltip("最初のジャンプから、追いかけ始めるまでの秒数")]
         public float predatorStartDelay = 1.4f;
         [Tooltip("足場1つ分を跳ぶ間隔（秒）。最初と、いちばん難しいとき")]
-        public float predatorHopInterval = 2.0f;
-        public float predatorHopIntervalHard = 1.05f;
+        public float predatorHopInterval = 1.6f;
+        public float predatorHopIntervalHard = 1.25f;
         [Tooltip("これより離れたら、急いで跳んで追いつく（足場の数）")]
-        public int predatorMaxGap = 3;
+        public int predatorMaxGap = 2;
         public float predatorCatchUpInterval = 0.35f;
         [Tooltip("うんちを触って続けたあと、はらぺこがひと休みする秒数")]
         public float predatorNap = 2.4f;

@@ -197,6 +197,7 @@ namespace JumpGame
         void Launch()
         {
             float dist = JumpMath.ChargeToDistance(_charge, _config.maxChargeTime, _config.minJumpDistance, _config.distancePerSecond);
+            if (_charge < _config.tapHopTime) dist = 0f; // ちょんと触っただけなら、その場でぴょん（進まない）
             var dir = JumpMath.FlatDirection(transform.position, _next.TopCenter);
             _from = transform.position;
             _to = _from + dir * dist;
