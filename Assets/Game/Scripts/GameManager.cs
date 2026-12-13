@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -6,13 +7,16 @@ using UnityEngine.SceneManagement;
 namespace JumpGame
 {
     /// <summary>
-    /// ゲーム全体の進行役。各係（足場・キャラ・カメラ・音・画面表示）を組み立てて、
-    /// キャラから届く「着地した」「落ちた」の知らせに応じて、スコアと次の足場を用意する。
+    /// ゲーム全体の進行役。各係（足場・キャラ・捕食者・カメラ・音・画面表示）を組み立てて、
+    /// キャラから届く「着地した」「落ちた」、捕食者から届く「着いた」の知らせに応じて進行を決める。
     /// 各係はおたがいを直接知らず、GameManager だけがつなぐ（入れ替え・テストがしやすい）。
+    ///
+    /// 流れ：タイトル → 遊ぶ（後ろから捕食者が追ってくる）→ 落ちる／2回目に食べられる → 結果画面
+    /// 1回目に食べられたときは「うんちになって前の足場へ出され、復活する」。
     /// </summary>
     public class GameManager : MonoBehaviour
     {
-        public enum Phase { Ready, Playing, Over }
+        public enum Phase { Title, Playing, Over }
 
         [SerializeField] GameConfig config;
         [Tooltip("1・2・3キーで切り替えて、動いている状態で配色を比べる")]
@@ -21,25 +25,41 @@ namespace JumpGame
         [SerializeField] Light sun;
         [SerializeField] Camera cam;
 
-        // シーンを読み直しても、選んだ配色は覚えておく
+        // シーンを読み直しても覚えておくこと（配色と、もう一度遊ぶときはタイトルを飛ばすか）
         static int s_paletteIndex;
+        static bool s_skipTitle;
         const string BestKey = "best_score";
 
-        public Phase CurrentPhase { get; private set; } = Phase.Ready;
+        public Phase CurrentPhase { get; private set; } = Phase.Title;
         public int Score { get; private set; }
         public PlayerController Player => _player;
+        public Predator Hunter => _predator;
+        public int Gap => _pIdx - _predator.Index;
 
         WorldPalette _palette;
         MaterialCache _mats;
         PlatformSpawner _spawner;
         PlayerController _player;
+        Predator _predator;
         CameraRig _rig;
         SynthSfx _sfx;
         Hud _hud;
         Fx _fx;
         Platform _current, _next;
-        int _perfectStreak;
+
+        // 通ってきた足場の並び（道）。キャラも捕食者も「道の何番目にいるか」で位置を数える
+        readonly List<Platform> _path = new List<Platform>();
+        int _pIdx;
+
+        bool _chasing, _eating;
+        float _hopTimer;
+        int _revives;
         float _overTime;
+
+        // 結果画面に出す記録
+        int _perfectStreak, _perfects, _bestStreak, _revived;
+
+        static readonly Color PoopColor = new Color(0.56f, 0.36f, 0.22f);
 
         void Start()
         {
@@ -52,20 +72,20 @@ namespace JumpGame
             _rig.Init(config, cam);
             _sfx = gameObject.AddComponent<SynthSfx>();
             _hud = gameObject.AddComponent<Hud>();
-            _hud.Init(_palette.eye);
-            _hud.SetMessage("HOLD  &  RELEASE");
-#if UNITY_EDITOR
-            _hud.SetHint(HintText());          // 開発中だけ、配色の切り替えキーを表示
-#else
-            _hud.SetHint("R : retry     Esc : quit");
-#endif
+            _hud.Init(_palette);
             _fx = new GameObject("Fx").AddComponent<Fx>();
             _fx.Init(_mats);
 
+            // 足場：捕食者の寝床（ななめ手前）→ 最初の足場 → 次の足場
             _spawner = new GameObject("Platforms").AddComponent<PlatformSpawner>();
             _spawner.Init(config, _palette, _mats);
+            var nest = _spawner.SpawnAt(new Vector3(-2.7f, config.topY, -2.7f), new Vector2(1.9f, 1.9f));
             _current = _spawner.SpawnFirst();
             _next = _spawner.SpawnNext(_current);
+            _path.Add(nest);
+            _path.Add(_current);
+            _path.Add(_next);
+            _pIdx = 1;
 
             var input = gameObject.AddComponent<ChargeInput>();
             _player = new GameObject("Player").AddComponent<PlayerController>();
@@ -77,7 +97,40 @@ namespace JumpGame
             _player.Landed += OnLanded;
             _player.Fell += OnFell;
 
-            _rig.SetTarget(_current.TopCenter, _next.TopCenter, snap: true);
+            _predator = new GameObject("Predator").AddComponent<Predator>();
+            _predator.Init(config, _mats, new Predator.Colors
+            {
+                body = new Color(0.31f, 0.26f, 0.46f),
+                belly = new Color(0.50f, 0.44f, 0.70f),
+                mouth = new Color(0.60f, 0.16f, 0.28f),
+                tongue = _palette.accent,
+                teeth = new Color(1f, 0.98f, 0.94f),
+                pupil = _palette.eye,
+            });
+            _predator.PlaceAt(nest, 0);
+            _predator.FaceToward(_current.TopCenter);
+            _predator.Arrived += OnPredatorArrived;
+            _revives = config.startRevives;
+            _hud.SetRevives(_revives);
+
+            if (s_skipTitle)
+            {
+                // もう一度遊ぶときはタイトルを出さず、すぐ遊べるようにする
+                _hud.HideTitle(instant: true);
+                _hud.SetMessage("HOLD  &  RELEASE");
+                _rig.SetTarget(_current.TopCenter, _next.TopCenter, snap: true);
+            }
+            else
+            {
+                _hud.ShowTitle(PlayerPrefs.GetInt(BestKey, 0));
+                // タイトルでは、寝ている捕食者・キャラ・次の足場がみんな見えるように
+                _rig.SetTarget(Vector3.Lerp(nest.TopCenter, _current.TopCenter, 0.75f), _next.TopCenter, snap: true);
+            }
+#if UNITY_EDITOR
+            _hud.SetHint(HintText());          // 開発中だけ、配色の切り替えキーを表示
+#else
+            _hud.SetHint("Esc : quit");
+#endif
         }
 
         void ApplyEnvironment()
@@ -120,15 +173,173 @@ namespace JumpGame
                 _rig.SetCharge(_player.Charge01);
             }
 
+            if (CurrentPhase == Phase.Playing) UpdateChase();
+
             // 終了後、少し待ってからタップでやり直し（落ちた瞬間の連打で即リトライしないように）
             if (CurrentPhase == Phase.Over)
             {
                 _overTime += Time.deltaTime;
                 bool tapped = (Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
                            || (kb != null && kb.spaceKey.wasPressedThisFrame);
-                if (_overTime > 0.7f && tapped) Restart();
+                if (_overTime > 1.0f && tapped) Restart();
             }
         }
+
+        // ---------------------------------------------------------------- 捕食者の追いかけ
+
+        /// <summary>
+        /// 捕食者は一定の間隔で、道を1つずつ跳んでくる。キャラが止まって考え込むほど追いつかれる。
+        /// 離れすぎたら急いで跳んで、いつも数マス後ろにいる（緊張が切れないように）。
+        /// </summary>
+        void UpdateChase()
+        {
+            if (!_chasing || _eating) return;
+
+            // すぐ後ろまで来ているのに、キャラが乗っている足場に戻ってきた → 食べる
+            if (!_predator.IsMoving && Gap <= 0 && PlayerIsCatchable()) { StartCoroutine(EatSequence()); return; }
+
+            _hud.SetDanger(4 - Gap);
+            if (_predator.IsMoving || _predator.Current == Predator.State.Sleeping || _predator.Current == Predator.State.Busy) return;
+            if (Gap <= 0) return;
+
+            _hopTimer += Time.deltaTime;
+            float d = JumpMath.Difficulty(_pIdx, config.difficultyRampCount);
+            float interval = Gap > config.predatorMaxGap
+                ? config.predatorCatchUpInterval
+                : Mathf.Lerp(config.predatorHopInterval, config.predatorHopIntervalHard, d);
+            if (_hopTimer < interval) return;
+
+            var target = _path[_predator.Index + 1];
+            if (target == null) { _predator.PlaceAt(_path[_pIdx - 1], _pIdx - 1); return; } // 古い足場が消えていたら、すぐ後ろへ
+            _hopTimer = 0f;
+            _predator.HopTo(target, _predator.Index + 1);
+        }
+
+        bool PlayerIsCatchable() =>
+            _player.Current == PlayerController.State.Idle || _player.Current == PlayerController.State.Charging;
+
+        void OnPredatorArrived()
+        {
+            // 近いほど足音が大きい。真後ろに来たらカメラも少し揺れる
+            int gap = Gap;
+            _sfx.Stomp(gap <= 1 ? 0.55f : gap == 2 ? 0.32f : 0.16f);
+            if (gap <= 1) _rig.Kick(0.5f);
+            _hud.SetDanger(4 - gap);
+            if (CurrentPhase == Phase.Playing && gap <= 0 && PlayerIsCatchable() && !_eating)
+                StartCoroutine(EatSequence());
+        }
+
+        IEnumerator WakePredator()
+        {
+            yield return new WaitForSeconds(config.predatorStartDelay * 0.4f);
+            _predator.SetSleeping(false);
+            _hud.Popup("RUN!");
+            yield return new WaitForSeconds(config.predatorStartDelay * 0.6f);
+            _chasing = true;
+            _hopTimer = config.predatorHopInterval; // 起きたらすぐ1歩目を跳ぶ
+        }
+
+        /// <summary>
+        /// 食べられる → （復活できるなら）お腹がゴロゴロ → うんちになって「次の足場」へ飛ばされる → ぽんと元の姿に戻る。
+        /// 食べられると、かえって1歩前に進める。捕食者は満腹でひと休みするので、少し引き離せる。
+        /// </summary>
+        IEnumerator EatSequence()
+        {
+            _eating = true;
+            _player.SetInputEnabled(false);
+            _player.BeEaten();
+            _sfx.StopCharge();
+            _rig.SetCharge(0f);
+            _predator.SetBusy(true);
+
+            // ① 口を大きく開けて、吸い込む
+            _predator.FaceToward(_player.transform.position + (_player.transform.position - _predator.transform.position).normalized * 0.01f);
+            _predator.SetMouth(1f);
+            yield return new WaitForSeconds(0.22f);
+            var start = _player.transform.position;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.18f)
+            {
+                _player.transform.position = Vector3.Lerp(start, _predator.MouthPoint, t * t);
+                _player.SetShrink(1f - 0.8f * t);
+                yield return null;
+            }
+            _player.SetVisible(false);
+
+            // ② ばくっ。もぐもぐ
+            _predator.SetMouth(0f);
+            _sfx.Chomp();
+            _rig.Kick(1.4f);
+            _fx.Burst(_predator.MouthPoint, new[] { _palette.body, _palette.accent }, 7, 0.7f);
+            yield return new WaitForSeconds(0.15f);
+            _predator.Chew(0.75f);
+            yield return new WaitForSeconds(0.3f);
+            _sfx.Gulp();
+            yield return new WaitForSeconds(0.5f);
+
+            if (_revives <= 0)
+            {
+                _predator.Squish(6f);
+                yield return new WaitForSeconds(0.35f);
+                GameOver("GOBBLED UP!");
+                yield break;
+            }
+
+            // ③ お腹がゴロゴロ → 次の足場におしりを向ける
+            _revives--;
+            _revived++;
+            _hud.SetRevives(_revives);
+            _predator.Shake(0.5f);
+            _sfx.Rumble();
+            yield return new WaitForSeconds(0.25f);
+            _predator.FaceDirection(_predator.transform.position - _next.TopCenter);
+            yield return new WaitForSeconds(0.35f);
+
+            // ④ ぷりっ。うんちになって次の足場へ飛んでいく
+            _predator.Squish(-7f);
+            _sfx.Poop();
+            _player.SetPoop(true);
+            _player.SetShrink(1f);
+            _player.SetVisible(true);
+            var from = _predator.RearPoint;
+            var to = _next.TopCenter;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.62f)
+            {
+                _player.transform.position = JumpMath.ArcPoint(from, to, 2.6f, t);
+                yield return null;
+            }
+            _player.transform.position = to;
+            _player.Squish(-9f);
+            _next.Hit(5f);
+            _fx.Dust(to, PoopColor, 8);
+            _sfx.Land(0, false);
+            yield return new WaitForSeconds(0.55f);
+
+            // ⑤ ぽんっ！元の姿に戻って復活
+            _fx.Burst(to, new[] { PoopColor, _palette.body, _palette.accent }, 14, 1.1f);
+            _sfx.Pop();
+            _sfx.Revive();
+            _rig.Kick(1.3f);
+            _hud.Popup("REVIVED!");
+            Score += 1;
+            _hud.SetScore(Score);
+            _perfectStreak = 0;
+            AdvanceTo(_next);
+            _player.ReviveOn(_current, _next);
+            _player.SetInputEnabled(true);
+
+            // 捕食者は満腹でひと休み
+            _predator.SetSleeping(true);
+            _predator.SetMouth(0f);
+            _eating = false;
+            yield return new WaitForSeconds(config.predatorNap);
+            if (CurrentPhase == Phase.Playing && !_eating)
+            {
+                _predator.SetSleeping(false);
+                _hopTimer = 0f;
+            }
+        }
+
+        // ---------------------------------------------------------------- キャラから届く知らせ
 
         void OnChargeStarted()
         {
@@ -142,13 +353,21 @@ namespace JumpGame
             BeginPlaying();
             _rig.SetCharge(0f);
             _sfx.Jump();
+            if (!_chasing && _predator.Current == Predator.State.Sleeping && _revived == 0 && !_waking)
+            {
+                _waking = true;
+                StartCoroutine(WakePredator());
+            }
         }
+        bool _waking;
 
         void BeginPlaying()
         {
-            if (CurrentPhase != Phase.Ready) return;
+            if (CurrentPhase != Phase.Title) return;
             CurrentPhase = Phase.Playing;
+            _hud.HideTitle();
             _hud.SetMessage("");
+            _rig.SetTarget(_current.TopCenter, _next.TopCenter);
         }
 
         void OnLanded(Platform p, bool isNew, bool perfect, float error)
@@ -167,6 +386,8 @@ namespace JumpGame
             if (perfect)
             {
                 _perfectStreak++;
+                _perfects++;
+                _bestStreak = Mathf.Max(_bestStreak, _perfectStreak);
                 int gain = 2 * _perfectStreak;
                 Score += gain;
                 _hud.Popup(_perfectStreak > 1 ? $"PERFECT x{_perfectStreak}  +{gain}" : $"PERFECT  +{gain}");
@@ -179,12 +400,20 @@ namespace JumpGame
                 _rig.Kick(0.8f);
                 // 普通の着地でも天面に淡く色がつく（乗った足跡が道に残る）
                 p.LightUp(_mats.Get(Color.Lerp(p.SideColor, Color.white, 0.55f)), 1.2f);
-            }            _hud.SetScore(Score);
+            }
+            _hud.SetScore(Score);
             _sfx.Land(_perfectStreak, perfect);
-
-            _current = p;
-            _next = _spawner.SpawnNext(_current);
+            AdvanceTo(p);
             _player.SetPlatforms(_current, _next);
+        }
+
+        /// <summary>キャラが新しい足場 p に進んだ：次の足場を作り、道とカメラを更新する。</summary>
+        void AdvanceTo(Platform p)
+        {
+            _current = p;
+            _pIdx++;
+            _next = _spawner.SpawnNext(_current);
+            _path.Add(_next);
             _rig.SetTarget(_current.TopCenter, _next.TopCenter);
         }
 
@@ -197,7 +426,8 @@ namespace JumpGame
             int lv = Mathf.Min(_perfectStreak - 1, 4); // 0〜4
             var lit = Color.Lerp(p.SideColor, Color.white, 0.12f);
             p.LightUp(_mats.Get(lit), 2.6f);
-            _fx.Burst(at, new[] { lit, _palette.body, _palette.accent }, 8 + 3 * lv, 1f + 0.12f * lv);            _rig.Kick(1.6f + 0.35f * lv);
+            _fx.Burst(at, new[] { lit, _palette.body, _palette.accent }, 8 + 3 * lv, 1f + 0.12f * lv);
+            _rig.Kick(1.6f + 0.35f * lv);
             float stop = Mathf.Min(config.hitStop + config.hitStopPerStreak * lv, config.hitStopMax);
             StartCoroutine(HitStop(stop));
         }
@@ -212,24 +442,35 @@ namespace JumpGame
 
         void OnFell()
         {
-            CurrentPhase = Phase.Over;
-            _overTime = 0f;
             _sfx.StopCharge();
             _sfx.Fall();
             // 落ちた場所が見えるよう、カメラを「最後の足場」と「落ちた場所」の間へ
             var fallen = _player.transform.position;
             fallen.y = config.topY;
             _rig.SetTarget(_current.TopCenter, fallen);
-            // 最高記録はPCの中に保存して、次に遊ぶときも覚えておく
-            int best = Mathf.Max(Score, PlayerPrefs.GetInt(BestKey, 0));
-            bool isNewBest = Score > 0 && Score >= best && Score > PlayerPrefs.GetInt(BestKey, 0);
-            PlayerPrefs.SetInt(BestKey, best);
-            PlayerPrefs.Save();
-            _hud.SetMessage(isNewBest ? $"SCORE  {Score}\nNEW BEST!\n\nTAP TO RETRY"
-                                      : $"SCORE  {Score}\nBEST  {best}\n\nTAP TO RETRY");
+            GameOver("FELL OFF!");
         }
 
-        void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        void GameOver(string cause)
+        {
+            CurrentPhase = Phase.Over;
+            _chasing = false;
+            _overTime = 0f;
+            // 最高記録はPCの中に保存して、次に遊ぶときも覚えておく
+            int prev = PlayerPrefs.GetInt(BestKey, 0);
+            bool isNewBest = Score > prev;
+            int best = Mathf.Max(Score, prev);
+            PlayerPrefs.SetInt(BestKey, best);
+            PlayerPrefs.Save();
+            string stats = $"PERFECT  {_perfects}\nBEST COMBO  x{_bestStreak}\nPOOP REVIVE  {_revived}";
+            _hud.ShowResult(cause, Score, best, isNewBest, stats);
+        }
+
+        void Restart()
+        {
+            s_skipTitle = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
 
         /// <summary>テスト用：次の足場の中心へちょうど届く溜め秒数。</summary>
         public float PerfectChargeSeconds()

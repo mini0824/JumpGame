@@ -10,7 +10,7 @@ namespace JumpGame
     /// </summary>
     public class PlayerController : MonoBehaviour
     {
-        public enum State { Idle, Charging, Airborne, Falling, Dead }
+        public enum State { Idle, Charging, Airborne, Falling, Dead, Eaten }
 
         public State Current { get; private set; } = State.Idle;
         public float Charge01 => _config == null ? 0f : Mathf.Clamp01(_charge / _config.maxChargeTime);
@@ -24,7 +24,7 @@ namespace JumpGame
         GameConfig _config;
         ChargeInput _input;
         Platform _on, _next;
-        Transform _pivot, _squash;
+        Transform _pivot, _squash, _bodyRoot, _poopRoot;
         Camera _cam;
 
         float _charge;
@@ -59,6 +59,41 @@ namespace JumpGame
             Launch();
         }
 
+        // ---------- 食べられる → うんちで出てくる → 復活 ----------
+
+        /// <summary>捕食者に食べられた。操作を止め、位置は GameManager が動かす。</summary>
+        public void BeEaten()
+        {
+            if (Current == State.Charging) _on.Release();
+            _charge = 0f;
+            Current = State.Eaten;
+        }
+
+        public void SetVisible(bool visible) => _pivot.gameObject.SetActive(visible);
+        /// <summary>大きさ（0〜1）。吸い込まれるときに小さくする。</summary>
+        public void SetShrink(float scale01) => _pivot.localScale = Vector3.one * (_config.playerScale * scale01);
+
+        /// <summary>true の間は、うんちの姿になる（目だけはキャラのまま）。</summary>
+        public void SetPoop(bool poop)
+        {
+            _bodyRoot.gameObject.SetActive(!poop);
+            _poopRoot.gameObject.SetActive(poop);
+        }
+
+        public void Squish(float amount) => _scaleSpring.Velocity += amount;
+
+        /// <summary>足場 on の上で元の姿に戻り、また遊べるようにする。</summary>
+        public void ReviveOn(Platform on, Platform next)
+        {
+            SetPoop(false);
+            SetShrink(1f);
+            SetVisible(true);
+            transform.position = on.TopCenter;
+            _scaleSpring.Velocity = 10f;
+            Current = State.Idle;
+            SetPlatforms(on, next);
+        }
+
         // ---------- 見た目（仮キャラ：ブロックの小さな生き物） ----------
         void BuildBody(WorldPalette pal, MaterialCache mats)
         {
@@ -67,12 +102,36 @@ namespace JumpGame
             _pivot.localScale = Vector3.one * _config.playerScale;
             _squash = new GameObject("Squash").transform;
             _squash.SetParent(_pivot, false);
-            mats.Box("FootL", _squash, new Vector3(-0.2f, 0.06f, 0.04f), new Vector3(0.22f, 0.12f, 0.3f), pal.accent);
-            mats.Box("FootR", _squash, new Vector3(0.2f, 0.06f, 0.04f), new Vector3(0.22f, 0.12f, 0.3f), pal.accent);
-            mats.Box("Body", _squash, new Vector3(0f, 0.52f, 0f), new Vector3(0.74f, 0.8f, 0.68f), pal.body);
-            mats.Box("Cap", _squash, new Vector3(0f, 1.0f, -0.02f), new Vector3(0.62f, 0.16f, 0.62f), pal.accent);
-            mats.Box("EyeL", _squash, new Vector3(-0.17f, 0.66f, 0.345f), new Vector3(0.1f, 0.16f, 0.02f), pal.eye, false);
-            mats.Box("EyeR", _squash, new Vector3(0.17f, 0.66f, 0.345f), new Vector3(0.1f, 0.16f, 0.02f), pal.eye, false);
+            _bodyRoot = new GameObject("Body").transform;
+            _bodyRoot.SetParent(_squash, false);
+            _poopRoot = new GameObject("Poop").transform;
+            _poopRoot.SetParent(_squash, false);
+            BuildPoop(pal, mats);
+            _poopRoot.gameObject.SetActive(false);
+
+            var root = _bodyRoot;
+            mats.Box("FootL", root, new Vector3(-0.2f, 0.06f, 0.04f), new Vector3(0.22f, 0.12f, 0.3f), pal.accent);
+            mats.Box("FootR", root, new Vector3(0.2f, 0.06f, 0.04f), new Vector3(0.22f, 0.12f, 0.3f), pal.accent);
+            mats.Box("Body", root, new Vector3(0f, 0.52f, 0f), new Vector3(0.74f, 0.8f, 0.68f), pal.body);
+            mats.Box("Cap", root, new Vector3(0f, 1.0f, -0.02f), new Vector3(0.62f, 0.16f, 0.62f), pal.accent);
+            mats.Box("EyeL", root, new Vector3(-0.17f, 0.66f, 0.345f), new Vector3(0.1f, 0.16f, 0.02f), pal.eye, false);
+            mats.Box("EyeR", root, new Vector3(0.17f, 0.66f, 0.345f), new Vector3(0.1f, 0.16f, 0.02f), pal.eye, false);
+        }
+
+        /// <summary>うんちの姿：3段に重ねたブロック。目はキャラと同じ色で、中身が自分だとわかるようにする。</summary>
+        void BuildPoop(WorldPalette pal, MaterialCache mats)
+        {
+            var brown = new Color(0.56f, 0.36f, 0.22f);
+            var light = new Color(0.68f, 0.47f, 0.30f);
+            var r = _poopRoot;
+            mats.Box("Tier1", r, new Vector3(0f, 0.15f, 0f), new Vector3(0.86f, 0.3f, 0.82f), brown);
+            var t2 = mats.Box("Tier2", r, new Vector3(0f, 0.42f, 0f), new Vector3(0.64f, 0.26f, 0.62f), light).transform;
+            t2.localRotation = Quaternion.Euler(0f, 14f, 0f);
+            var t3 = mats.Box("Tier3", r, new Vector3(0.02f, 0.65f, 0f), new Vector3(0.42f, 0.22f, 0.42f), brown).transform;
+            t3.localRotation = Quaternion.Euler(0f, 32f, 0f);
+            mats.Box("Tip", r, new Vector3(0.06f, 0.82f, 0.02f), new Vector3(0.18f, 0.14f, 0.18f), light);
+            mats.Box("EyeL", r, new Vector3(-0.14f, 0.44f, 0.315f), new Vector3(0.09f, 0.13f, 0.02f), pal.eye, false);
+            mats.Box("EyeR", r, new Vector3(0.14f, 0.44f, 0.315f), new Vector3(0.09f, 0.13f, 0.02f), pal.eye, false);
         }
 
         /// <summary>

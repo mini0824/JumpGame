@@ -67,6 +67,20 @@ namespace JumpGame
         public float hitStopPerStreak = 0.012f;
         public float hitStopMax = 0.1f;
 
+        [Header("捕食者（はらぺこ）")]
+        [Tooltip("最初のジャンプから、追いかけ始めるまでの秒数")]
+        public float predatorStartDelay = 0.9f;
+        [Tooltip("足場1つ分を跳ぶ間隔（秒）。最初と、いちばん難しいとき")]
+        public float predatorHopInterval = 1.8f;
+        public float predatorHopIntervalHard = 1.05f;
+        [Tooltip("これより離れたら、急いで跳んで追いつく（足場の数）")]
+        public int predatorMaxGap = 3;
+        public float predatorCatchUpInterval = 0.35f;
+        [Tooltip("うんちで出した後、ひと休みする秒数")]
+        public float predatorNap = 2.4f;
+        [Tooltip("食べられても、うんちで復活できる回数")]
+        public int startRevives = 1;
+
         [Header("カメラ")]
         public float cameraPitch = 50f;
         public float cameraYaw = 45f;

@@ -21,7 +21,7 @@ namespace JumpGame.EditorTools
             PlayerSettings.resizableWindow = true;
             PlayerSettings.defaultIsNativeResolution = false;
             PlayerSettings.runInBackground = true;
-            PlayerSettings.productName = "JumpGame";
+            PlayerSettings.productName = "HOLD & HOP";
 
             var options = new BuildPlayerOptions
             {

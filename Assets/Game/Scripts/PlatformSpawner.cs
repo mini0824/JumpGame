@@ -32,6 +32,9 @@ namespace JumpGame
             return Create(new Vector3(0f, _config.topY, 0f), new Vector2(2.2f, 2.2f));
         }
 
+        /// <summary>好きな場所に足場を1つ置く（捕食者の寝床など）。</summary>
+        public Platform SpawnAt(Vector3 topCenter, Vector2 size) => Create(topCenter, size);
+
         /// <summary>from の次の足場を作る。</summary>
         public Platform SpawnNext(Platform from)
         {

@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "design-review",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "Art/Tools/serve_review.mjs",
+        "C:\\Users\\onemi\\Projects\\Unity\\JumpGame\\docs\\design",
+        "8765"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "submission",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "Art/Tools/serve_review.mjs",
+        "C:\\Users\\onemi\\Projects\\Unity\\JumpGame\\docs\\submission",
+        "8766"
+      ],
+      "port": 8766
+    }
+  ]
+}

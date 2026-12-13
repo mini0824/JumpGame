@@ -15,6 +15,9 @@ namespace JumpGame
 
         AudioSource _oneShot, _chargeLoop;
         AudioClip _jump, _fall, _thud, _press;
+        AudioClip _chomp, _gulp, _rumble, _poop, _revive, _stomp, _pop;
+        // 復活のときの、上がっていく4音（ド・ミ・ソ・高いド）
+        static readonly float[] Arp = { 523.25f, 659.25f, 783.99f, 1046.5f };
         AudioClip[] _notes;
 
         void Awake()
@@ -31,6 +34,14 @@ namespace JumpGame
             _fall = Make("fall", 0.6f, t => Mathf.Lerp(700f, 110f, t / 0.6f), Wave.Square, t => 0.5f * (1f - t / 0.6f));
             _press = Make("press", 0.09f, t => Mathf.Lerp(150f, 90f, t / 0.09f), Wave.Sine, t => 1f - t / 0.09f);
             _thud = Make("thud", 0.12f, t => Mathf.Lerp(160f, 70f, t / 0.12f), Wave.Sine, t => 1f - t / 0.12f);
+            _chomp = Make("chomp", 0.16f, t => Mathf.Lerp(260f, 80f, t / 0.16f), Wave.Square, t => Mathf.Exp(-t * 22f));
+            _gulp = Make("gulp", 0.2f, t => Mathf.Lerp(420f, 140f, t / 0.2f), Wave.Sine, t => Mathf.Sin(Mathf.PI * t / 0.2f));
+            _rumble = Make("rumble", 0.55f, t => 92f + 18f * Mathf.Sin(t * 2f * Mathf.PI * 9f), Wave.Triangle, t => 0.8f * (1f - t / 0.55f));
+            _poop = Make("poop", 0.26f, t => Mathf.Lerp(560f, 230f, t / 0.26f), Wave.Pluck, t => Mathf.Exp(-t * 7f));
+            _pop = Make("pop", 0.08f, t => Mathf.Lerp(900f, 1500f, t / 0.08f), Wave.Sine, t => 1f - t / 0.08f);
+            _stomp = Make("stomp", 0.16f, t => Mathf.Lerp(130f, 60f, t / 0.16f), Wave.Sine, t => 1f - t / 0.16f);
+            _revive = Make("revive", 0.5f, t => Arp[Mathf.Min(3, (int)(t / 0.075f))], Wave.Pluck,
+                           t => Mathf.Exp(-(t < 0.225f ? t % 0.075f : t - 0.225f) * (t < 0.225f ? 18f : 6f)));
             _notes = new AudioClip[Scale.Length];
             for (int i = 0; i < Scale.Length; i++)
             {
@@ -46,6 +57,16 @@ namespace JumpGame
         public void StopCharge() => _chargeLoop.Stop();
         public void Jump() { StopCharge(); _oneShot.PlayOneShot(_jump, 0.35f); }
         public void Fall() => _oneShot.PlayOneShot(_fall, 0.4f);
+
+        // 捕食者まわりの音
+        public void Chomp() => _oneShot.PlayOneShot(_chomp, 0.5f);
+        public void Gulp() => _oneShot.PlayOneShot(_gulp, 0.4f);
+        public void Rumble() => _oneShot.PlayOneShot(_rumble, 0.45f);
+        public void Poop() => _oneShot.PlayOneShot(_poop, 0.5f);
+        public void Pop() => _oneShot.PlayOneShot(_pop, 0.35f);
+        public void Revive() => _oneShot.PlayOneShot(_revive, 0.4f);
+        /// <summary>捕食者の着地音。近いほど大きく鳴らす（見えなくても迫ってくるのがわかる）。</summary>
+        public void Stomp(float volume) => _oneShot.PlayOneShot(_stomp, volume);
 
         /// <summary>着地音。step = 何段目の音を鳴らすか。ぴったりなら和音を重ねる。</summary>
         public void Land(int step, bool perfect)
