@@ -59,7 +59,10 @@ namespace JumpGame
             Launch();
         }
 
-        // ---------- 見た目（仮キャラ：ブロックの小さな生き物） ----------
+        // ---------- 見た目（主人公：マシュマロ） ----------
+        static readonly Color MarshmallowColor = new Color(1f, 0.973f, 0.945f);  // #FFF8F1
+        static readonly Color CheekColor = new Color(1f, 0.616f, 0.69f);         // #FF9DB0
+
         void BuildBody(WorldPalette pal, MaterialCache mats)
         {
             _pivot = new GameObject("Pivot").transform;
@@ -67,12 +70,53 @@ namespace JumpGame
             _pivot.localScale = Vector3.one * _config.playerScale;
             _squash = new GameObject("Squash").transform;
             _squash.SetParent(_pivot, false);
-            mats.Box("FootL", _squash, new Vector3(-0.2f, 0.06f, 0.04f), new Vector3(0.22f, 0.12f, 0.3f), pal.accent);
-            mats.Box("FootR", _squash, new Vector3(0.2f, 0.06f, 0.04f), new Vector3(0.22f, 0.12f, 0.3f), pal.accent);
-            mats.Box("Body", _squash, new Vector3(0f, 0.52f, 0f), new Vector3(0.74f, 0.8f, 0.68f), pal.body);
-            mats.Box("Cap", _squash, new Vector3(0f, 1.0f, -0.02f), new Vector3(0.62f, 0.16f, 0.62f), pal.accent);
-            mats.Box("EyeL", _squash, new Vector3(-0.17f, 0.66f, 0.345f), new Vector3(0.1f, 0.16f, 0.02f), pal.eye, false);
-            mats.Box("EyeR", _squash, new Vector3(0.17f, 0.66f, 0.345f), new Vector3(0.1f, 0.16f, 0.02f), pal.eye, false);
+
+            // 少し縦長の円柱。角を一段ずつ削った箱を3つ重ねて、ブロック調のまま丸く見せる
+            // （縦長にすると、潰れたときの変化が大きく見え、足場の中心も隠しにくい）
+            const float w = 0.72f, h = 0.9f, b = 0.09f;
+            var c = new Vector3(0f, h * 0.5f, 0f);
+            mats.Box("Body", _squash, c, new Vector3(w, h - 2 * b, w - 2 * b), MarshmallowColor);
+            mats.Box("Body", _squash, c, new Vector3(w - 2 * b, h - 2 * b, w), MarshmallowColor);
+            mats.Box("Body", _squash, c, new Vector3(w - 2 * b, h, w - 2 * b), MarshmallowColor);
+
+            float z = w * 0.5f, y = 0.56f, gap = 0.15f;
+            mats.Box("EyeL", _squash, new Vector3(-gap, y, z), new Vector3(0.08f, 0.14f, 0.02f), pal.eye, false);
+            mats.Box("EyeR", _squash, new Vector3(gap, y, z), new Vector3(0.08f, 0.14f, 0.02f), pal.eye, false);
+            mats.Box("CheekL", _squash, new Vector3(-gap - 0.1f, y - 0.12f, z), new Vector3(0.1f, 0.05f, 0.02f), CheekColor, false);
+            mats.Box("CheekR", _squash, new Vector3(gap + 0.1f, y - 0.12f, z), new Vector3(0.1f, 0.05f, 0.02f), CheekColor, false);
+
+            // 真下の影：太陽の影は斜めにずれるので、着地点がわかるよう真下にも小さな影を落とす
+            _shadow = mats.Box("DropShadow", null, Vector3.zero, new Vector3(0.6f, 0.02f, 0.6f), Color.Lerp(pal.ambientGround, pal.platformTop, 0.45f), false).transform;
+            _shadow.localScale = new Vector3(w * _config.playerScale * 0.85f, 0.02f, w * _config.playerScale * 0.85f);
+            _shadowBase = _shadow.localScale;
+        }
+
+        Transform _shadow;
+        Vector3 _shadowBase;
+
+        /// <summary>真下の影を、下にある足場の天面に置く。足場の外なら隠す。高く跳ぶほど小さくなる。</summary>
+        void PlaceShadow()
+        {
+            if (_shadow == null) return;
+            var p = transform.position;
+            Platform below = null;
+            if (_next != null && _next.Contains(p)) below = _next;
+            else if (_on != null && _on.Contains(p)) below = _on;
+            bool show = below != null && Current != State.Falling && Current != State.Dead;
+            _shadow.gameObject.SetActive(show);
+            if (!show) return;
+            float surface = _config.topY + below.SurfaceOffset;
+            float k = Mathf.Clamp01(1f - (p.y - surface) * 0.25f);
+            _shadow.position = new Vector3(p.x, surface + 0.012f, p.z);
+            _shadow.rotation = _pivot.rotation;
+            _shadow.localScale = new Vector3(_shadowBase.x * Mathf.Lerp(0.55f, 1f, k), _shadowBase.y, _shadowBase.z * Mathf.Lerp(0.55f, 1f, k));
+        }
+
+        void LateUpdate() => PlaceShadow();
+
+        void OnDestroy()
+        {
+            if (_shadow != null) Destroy(_shadow.gameObject);
         }
 
         /// <summary>

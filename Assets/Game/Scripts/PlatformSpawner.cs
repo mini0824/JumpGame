@@ -83,7 +83,8 @@ namespace JumpGame
             _mats.Box("Column", visual, new Vector3(0f, columnTop - columnHeight * 0.5f, 0f),
                 new Vector3(size.x, columnHeight, size.y), _palette.platformSides[side]);
             var top = _mats.Box("Top", visual, new Vector3(0f, -TopThickness * 0.5f, 0f),
-                new Vector3(size.x + TopOverhang, TopThickness, size.y + TopOverhang), _palette.platformTop);
+                new Vector3(size.x + TopOverhang, TopThickness, size.y + TopOverhang),
+                Color.Lerp(_palette.platformSides[side], Color.white, 0.74f)); // 白いマシュマロが埋もれないよう、天面は柱の色を淡くした色
 
             var p = root.gameObject.AddComponent<Platform>();
             // 判定は見た目の天面（はみ出し込み）に合わせる

@@ -178,7 +178,7 @@ namespace JumpGame
                 Score += 1;
                 _rig.Kick(0.8f);
                 // 普通の着地でも天面に淡く色がつく（乗った足跡が道に残る）
-                p.LightUp(_mats.Get(Color.Lerp(p.SideColor, Color.white, 0.55f)), 1.2f);
+                p.LightUp(_mats.Get(Color.Lerp(p.SideColor, Color.white, 0.45f)), 1.2f);
             }            _hud.SetScore(Score);
             _sfx.Land(_perfectStreak, perfect);
 
