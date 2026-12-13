@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確認ページ：足場の候補と原っぱの色</title>
+<style>
+  :root { --ink: #2A2320; --paper: #FFF9F0; --line: #E8DCCB; --accent: #EE5A4E; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; line-height: 1.6; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 20px; margin: 44px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+  p.lead { margin: 0 0 6px; }
+  .how { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 18px 0; }
+  .how b { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .card img { display: block; width: 100%; height: auto; }
+  .card .cap { padding: 8px 12px 10px; font-size: 14px; }
+  .card .num { font-weight: 700; margin-right: 6px; }
+  .card .note { display: block; color: #7A6E66; font-size: 12px; }
+  .wide { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: #F3E9DA; margin-left: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>確認ページ：足場の候補と原っぱの色</h1>
+  <p class="lead">様式は「C まる」で決定済み。ここでは <b>何を足場にするか</b> と <b>原っぱの色</b> を選びます。</p>
+  <div class="how">
+    <b>答え方の例：</b>「足場：1, 4, 8, 16, 20 が好き／3 と 12 はいらない」「色：4 が好き。でも少し明るく」<br>
+    マシュマロ（白い小さいキャラ）を上にのせて、大きさがわかるようにしています。大きさは本物に近い比率（マシュマロ＝約3cm）。
+  </div>
+
+  <h2>A. ピクニックの物（レジャーシートの上）</h2>
+  <div class="grid" id="picnic"></div>
+
+  <h2>B. 原っぱの物（「花の上を飛ぶ」案）</h2>
+  <p class="lead">シートから逃げ出したマシュマロが、原っぱを駆け抜けていく流れを想定。高さは物ごとにばらばら（自然）。</p>
+  <div class="grid" id="meadow"></div>
+
+  <h2>C. 原っぱの色（同じ場面・色だけ変更）</h2>
+  <div class="grid wide" id="colors"></div>
+
+  <h2>D. 追いかけてくるダチョウ（4案）</h2>
+  <p class="lead">マシュマロはマグカップの上。大きさの考え方も案ごとに違います（本物の比率なら 4 の「巨人」で、画面には足しか入りません）。</p>
+  <div class="grid wide" id="ostrich"></div>
+
+  <h2>E. マシュマロの音（聞き比べ）</h2>
+  <p class="lead">「フライパンの音」の原因（鳴り始めが一瞬すぎる）を直し、ゆっくり鳴り始める・口の形のような響き・ぷちぷちした湿った粒、で作り直しました。各グループの最初が「今の音」です。</p>
+  <div id="sounds"></div>
+</main>
+<style>
+  .snd { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin: 8px 0; }
+  .snd span { min-width: 260px; font-size: 14px; }
+  .snd audio { height: 34px; }
+  h3 { font-size: 16px; margin: 22px 0 4px; }
+</style>
+<script>
+const items = [
+  ["01_Mug","マグカップ（ココア）",""],["02_Teacup","ティーカップ","ソーサーつき"],["03_PaperCup","紙コップ","ジュース"],
+  ["04_JamJar","ジャムの瓶","布のふた"],["05_HoneyJar","はちみつの瓶","六角形"],["06_Apple","りんご",""],
+  ["07_Mikan","みかん",""],["08_Onigiri","おにぎり","寝かせた三角"],["09_Cupcake","カップケーキ",""],
+  ["10_Sandwich","サンドイッチ","三角・寝かせ"],["11_Bento","お弁当箱","ゴムバンド"],["12_JuiceCan","缶ジュース",""],
+  ["13_CookieTin","クッキー缶","大きめ＝休憩用"],["14_Cheese","チーズ","くさび形"],["15_BreadRoll","パン",""],
+  ["16_MushroomRed","赤いきのこ",""],["17_MushroomBrown","茶色のきのこ","平たい"],["18_FlatStone","平たい石",""],
+  ["19_Clover","クローバー","葉の上に乗る"],["20_Daisy","デイジー","花の真ん中に乗る"],["21_Stump","小さな切り株",""],
+  ["22_Leaf","落ち葉","低い足場"],["23_Sunflower","ひまわり","大きめ＝休憩用"],["24_Acorn","どんぐり","小さい"],
+];
+const card = (src, num, name, note) =>
+  `<div class="card"><img src="${src}" loading="lazy" alt="${name}"><div class="cap"><span class="num">${num}</span>${name}<span class="note">${note}</span></div></div>`;
+items.forEach(([file, name, note], i) => {
+  const html = card(`items/${file}.png`, i + 1, name, note);
+  document.getElementById(i < 15 ? "picnic" : "meadow").insertAdjacentHTML("beforeend", html);
+});
+const looks = ["いまの色","若草","春の野原（黄み）","ミント","セージ（くすみ）","初夏の深い緑","夕方の原っぱ","パステル（淡い）","黄金の草（麦色）"];
+const sounds = [
+  ["着地（ぽふっ）", ["land_00_now","今の音（比較用）"],["land_01","1 ぽふっ（基本）"],["land_02","2 ふわっ（空気多め）"],["land_03","3 もちっ（湿った粒つき）"],["land_04","4 ぽよん（少し弾む）"],["land_05","5 もふっ（低く大きめ）"],["land_06","6 ぷにっ（小さく軽い）"]],
+  ["押す（むにゅ）", ["press_00_now","今の音（比較用）"],["press_01","1 むにゅ（基本）"],["press_02","2 ぎゅむ（湿った粒）"],["press_03","3 むぎゅー（だんだん高く）"],["press_04","4 ふにっ（短く軽い）"]],
+  ["ジャンプ（ぴょん）", ["jump_01","1 ぽんっ（上がる）"],["jump_02","2 ぴょん（弾む）"],["jump_03","3 ふわっ（空気）"]],
+];
+sounds.forEach(([title, ...list]) => {
+  let html = `<h3>${title}</h3>`;
+  list.forEach(([file, label]) => html += `<div class="snd"><span>${label}</span><audio controls preload="none" src="sounds/${file}.wav"></audio></div>`);
+  document.getElementById("sounds").insertAdjacentHTML("beforeend", html);
+});
+const ost = [["O1_Round","まんまる","丸い体＋長い首。マシュマロの約5倍"],["O2_Fluffy","ふわふわ","体が羽の玉の集まり。約5倍"],["O3_Chick","ちび","ひよこ体型の子ども。約2.5倍。こわくない追っ手"],["O4_Giant","巨人","本物の比率（約30倍）。足だけが迫ってくる"]];
+ost.forEach(([f, n, note], i) => document.getElementById("ostrich").insertAdjacentHTML("beforeend", card(`ostrich/${f}.png`, i + 1, n, note)));
+looks.forEach((name, i) => document.getElementById("colors").insertAdjacentHTML("beforeend", card(`colors/look_${i + 1}.png`, i + 1, name, "")));
+</script>
+</body>
+</html>

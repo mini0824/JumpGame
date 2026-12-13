@@ -16,14 +16,14 @@ namespace JumpGame.DesignLab
     {
         const string ModelDir = "Assets/DesignLab/Models/StyleLab/";
         public static readonly string[] Styles = { "A", "B", "C" };
-        const float Ground = -1.44f;
+        internal const float Ground = -1.44f;
         const float Spacing = 400f;
 
         // ゲームと同じカメラ
         const float Pitch = 50f, Yaw = 45f, Fov = 22f, Distance = 31f;
 
         static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
-        static Material _template;
+        internal static Material _template;
 
         // 足場の並び（ゲームと同じく、前 +Z か 右 +X に進む）
         static readonly (string model, Vector3 pos)[] Platforms =
@@ -153,7 +153,7 @@ namespace JumpGame.DesignLab
 
         static bool OnSheet(Vector3 p) => Mathf.Abs(p.x + 0.4f) < 3.2f && Mathf.Abs(p.z - 0.6f) < 3.4f;
 
-        static Transform Place(string style, string model, Transform parent, Vector3 localPos, float yaw, float scale)
+        internal static Transform Place(string style, string model, Transform parent, Vector3 localPos, float yaw, float scale)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelDir}{style}/{model}.fbx");
             var go = (GameObject)Object.Instantiate(asset, parent, false);
@@ -173,7 +173,7 @@ namespace JumpGame.DesignLab
         }
 
         /// <summary>マテリアル名「C_RRGGBB」から色を作る。</summary>
-        static Material Get(string name)
+        internal static Material Get(string name)
         {
             string key = name.Split(' ')[0];
             if (Mats.TryGetValue(key, out var m)) return m;
@@ -198,7 +198,7 @@ namespace JumpGame.DesignLab
             return $"style {Styles[s]} close={close}";
         }
 
-        static Texture2D Patches(Color a, Color b)
+        internal static Texture2D Patches(Color a, Color b)
         {
             const int n = 12;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Repeat };
@@ -210,7 +210,7 @@ namespace JumpGame.DesignLab
             return tex;
         }
 
-        static Texture2D Gingham(Color dark, Color light)
+        internal static Texture2D Gingham(Color dark, Color light)
         {
             var mid = Color.Lerp(dark, light, 0.5f);
             var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
@@ -224,6 +224,6 @@ namespace JumpGame.DesignLab
             return tex;
         }
 
-        static Color H(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); return c; }
+        internal static Color H(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); return c; }
     }
 }
