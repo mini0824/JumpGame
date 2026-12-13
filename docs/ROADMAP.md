@@ -3,7 +3,7 @@
 状態：✅完了 / 🔄進行中 / ⏳未着手
 
 ## 現在地（2026-12-13）
-M2：ESに出すため、Windows版を書き出した（`Builds/JumpGame_Windows.zip`）。ぴったりの四角い枠はやめた。GitHub（mini0824/JumpGame）はコミット済みで、送るだけ。次は「飛ばせる方式」の試作とテーマ案の比較。
+M2：GitHub（mini0824/JumpGame）に送った。ESには「テーマが決まり、発表できる完成度のゲーム」を出す方針（URLで遊べる形＝unityroom想定）。次はES締め切りの確認と、テーマ案の比較。
 
 ## M0 環境構築 ✅（GitHub接続のみ後回し）
 - ✅ 作り方の決定（Unity）
@@ -14,7 +14,7 @@ M2：ESに出すため、Windows版を書き出した（`Builds/JumpGame_Windows
 - ✅ Claude用Unity公式プラグイン（unity@claude-plugins-official v0.1.9-beta）を導入
 - ✅ Unityプロジェクト作成（Universal 3D / URP、Pipeline・Cinemachine入り）、Force Text確認、.gitignore整備
 - ✅ Editorとの接続確認（`unity status` = ready、C#実行・スクショ取得OK）
-- 🔄 GitHub（別アカウント mini0824）接続 … このリポジトリだけの名前・メール・送り先を設定済み。最初のpush（ユーザーのコード入力）待ち
+- ✅ GitHub（別アカウント mini0824）接続 … https://github.com/mini0824/JumpGame に初回push済み（2026-12-13）
 
 ## M1 デザインの方向性 🔄
 - ✅ 「AIっぽくない」デザインの調査（ローポリ／スタイライズの原則、AIっぽさの原因）

@@ -4,25 +4,8 @@
 
 ## いまお願いしていること
 
-### 1. GitHub（別アカウント）の準備
-1〜4は完了（2026-12-13：mini0824／JumpGame／noreplyのメールを受け取り、Claudeがこのリポジトリだけに設定した）。このPCには mini0824 のログインがすでに保存されているので、5のコード入力も出ない可能性が高い。
-今つながっているアカウントは切り替えない。ブラウザのInPrivateウィンドウだけで別アカウントを使う。
-1. ブラウザで InPrivate／シークレットウィンドウを開く（Edge・Chromeとも `Ctrl + Shift + N`）。github.com を開き、**別アカウント**でサインインする。普段のウィンドウは今のアカウントのままでよい
-2. 右上の「＋」→「New repository」
-   - Owner：別アカウントの名前になっているか確認
-   - Repository name：`JumpGame`
-   - Private を選ぶ（ポートフォリオで見せるときに Public へ変えられる）
-   - README・.gitignore・license は**追加しない**（空のまま作る）
-   - 「Create repository」を押す。その後に出る説明ページの手順は、Claudeがやるので無視してよい
-3. 右上のアイコン →「Settings」→ 左のメニューの「Emails」
-   - 「Keep my email addresses private」にチェックを入れる
-   - その説明文の中にある `数字+ユーザー名@users.noreply.github.com` をコピーする
-   - （おすすめ）「Block command line pushes that expose my email」にもチェックを入れる
-4. Claudeに ①別アカウントのユーザー名 ②リポジトリ名 ③noreplyのアドレス を伝える。**パスワードやトークンは送らない**
-5. Claudeが最初に送る（push）とき、「Git Credential Manager」の小さな窓にコード（例：`ABCD-1234`）が出る
-   - さっきの InPrivate ウィンドウで https://github.com/login/device を開いてコードを入力し、「Authorize」を押す
-   - 普段のブラウザが自動で開いた場合は、そこでは入力せずに閉じる（今のアカウントがつながってしまうため）
-   - これが終わるまで InPrivate ウィンドウは閉じない。1回だけでよい
+### 1. ESの締め切りを教える（いつまでに、どこまで作るかを決めるため）
+- unityroom に出すときは、unityroomのアカウント作成とログインだけお願いする（作品のアップロードはClaudeが案内する）
 
 ### 2. 試作の続き（新しい手ごたえを遊んで確かめる）
 - 足場がしっかり沈むようにした。ほかに、押した瞬間の手ごたえ、離したときの「ボヨン」、溜めると少しズーム、キャラ0.88倍
@@ -48,6 +31,7 @@
 - スマホ（Web版）で触った感想
 
 ## 完了
+- GitHub（mini0824/JumpGame）の準備と初回push（2026-12-13）。コード入力は不要だった
 - プロジェクトフォルダの場所を選ぶ（`Projects\Unity`）（2026-11-29）
 - Unity CLI のインストール（Claudeが代行）（2026-11-29）
 - Unityアカウントへのサインイン（2026-12-07）
