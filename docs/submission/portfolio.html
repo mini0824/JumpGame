@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>作品紹介・企画書</title>
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  :root { --ink: #262033; --sub: #6B6478; --paper: #FBF8F3; --line: #E6DFD3; --lav: #CDBDF2; --lav-d: #7C63C9;
+          --coral: #F0645A; --teal: #2FB5C8; --gold: #F2B33D; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); background: #ddd; }
+  .page { width: 297mm; height: 210mm; background: var(--paper); position: relative; overflow: hidden;
+          padding: 14mm 16mm 12mm; page-break-after: always; margin: 0 auto 8mm; }
+  .page:last-child { page-break-after: auto; }
+  @media print { body { background: none; } .page { margin: 0; } }
+  .no { position: absolute; right: 16mm; bottom: 8mm; font-size: 9pt; color: var(--sub); letter-spacing: .1em; }
+  .kicker { font-size: 10pt; color: var(--lav-d); font-weight: 700; letter-spacing: .12em; margin-bottom: 2mm; }
+  h1 { font-size: 34pt; line-height: 1.2; letter-spacing: .02em; }
+  h2 { font-size: 21pt; line-height: 1.3; margin-bottom: 6mm; }
+  h3 { font-size: 12.5pt; margin-bottom: 1.5mm; }
+  p, li { font-size: 10.5pt; line-height: 1.7; }
+  .sub { color: var(--sub); }
+  .row { display: flex; gap: 8mm; }
+  .col { flex: 1; min-width: 0; }
+  .box { background: #fff; border: 0.3mm solid var(--line); border-radius: 3mm; padding: 4.5mm 5mm; }
+  .tag { display: inline-block; font-size: 8.5pt; font-weight: 700; padding: .6mm 2.4mm; border-radius: 10mm; margin-right: 1.5mm; vertical-align: 1px; }
+  .t-me { background: #FFE3DF; color: #C8392F; } .t-ai { background: #E4DCFA; color: #5B43A8; } .t-done { background: #DDF3E6; color: #1F7A47; } .t-plan { background: #FFF0CC; color: #94690C; }
+  ul { padding-left: 4.5mm; } li { margin-bottom: 1mm; }
+  .shots { display: flex; gap: 5mm; }
+  .shot { flex: 1; text-align: center; }
+  .shot img { height: 92mm; border-radius: 2mm; border: 0.3mm solid var(--line); display: block; margin: 0 auto 2mm; }
+  .shot p { font-size: 9.5pt; line-height: 1.5; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5mm; }
+  .grid3 .box p, .grid2 .box p { font-size: 9.6pt; line-height: 1.6; }
+  .file { font-family: Consolas, monospace; font-size: 8.5pt; color: var(--sub); }
+  .flow { display: flex; align-items: stretch; gap: 3mm; margin: 4mm 0 6mm; }
+  .flow .step { flex: 1; background: #fff; border-radius: 3mm; border: 0.3mm solid var(--line); padding: 4mm; }
+  .flow .step b { display: block; font-size: 11.5pt; margin-bottom: 1mm; }
+  .flow .step p { font-size: 9.5pt; line-height: 1.55; }
+  .flow .arrow { align-self: center; font-size: 16pt; color: var(--lav-d); }
+  .big-quote { font-size: 17pt; line-height: 1.6; font-weight: 700; border-left: 2mm solid var(--coral); padding-left: 6mm; margin: 4mm 0 8mm; }
+  .cover { background: var(--lav); }
+  .cover .shots img { height: 120mm; }
+  .fill { background: #FFF3B0; padding: 0 1.5mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.8pt; }
+  td, th { border-bottom: 0.3mm solid var(--line); padding: 2.2mm 2mm; text-align: left; vertical-align: top; line-height: 1.55; }
+  th { color: var(--sub); font-weight: 700; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<!-- 1 表紙 -->
+<section class="page cover">
+  <div class="row" style="height:100%">
+    <div class="col" style="display:flex;flex-direction:column;justify-content:center">
+      <div class="kicker">作品紹介・企画書 ／ Unity 3D ゲーム試作</div>
+      <h1>溜めて、跳んで、<br>逃げ切れ。</h1>
+      <p style="font-size:13pt;margin-top:6mm;line-height:1.8">長押しで力を溜めてジャンプし、次の足場に乗り続ける<br>3D カジュアルゲーム（タイトル未定）</p>
+      <div class="box" style="margin-top:10mm;background:rgba(255,255,255,.7)">
+        <p><b>同梱物</b>　① この資料（PDF）　② 遊べる Windows 版（Game\JumpGame.exe）　③ ソースコード（SourceCode）</p>
+        <p><b>開発</b>　Unity 6.3 LTS（URP / C#）、2026年11月〜（継続中）</p>
+        <p><b>氏名</b>　<span class="fill">【氏名】</span></p>
+      </div>
+    </div>
+    <div class="shots" style="flex:1.05;align-items:center">
+      <div class="shot"><img src="img/m2b_perfect.png"></div>
+      <div class="shot"><img src="img/lookJ.png"></div>
+    </div>
+  </div>
+  <div class="no">1</div>
+</section>
+
+<!-- 2 この提出物について -->
+<section class="page">
+  <div class="kicker">はじめに</div>
+  <h2>この提出物で見ていただきたいこと</h2>
+  <div class="row">
+    <div class="col">
+      <div class="box" style="margin-bottom:5mm">
+        <h3>① 遊べる試作：「溜めて跳ぶ」1回の気持ちよさ</h3>
+        <p>操作は「押して、離す」だけ。だからこそ、押した瞬間・離した瞬間・着地の瞬間に返ってくる反応（沈み・弾み・止め・粒・音）を作り込みました。見た目はあえて単純なブロックにして、手ざわりに集中しています。</p>
+      </div>
+      <div class="box">
+        <h3>② 企画：「食べられても、まだ終わりじゃない」</h3>
+        <p>後ろから迫る捕食者に食べられると、うんちになって続きから遊べる ── という、このゲームの一番の独自アイデアと、完成形の構想を後半にまとめました（試作には未実装）。</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="box">
+        <h3>遊び方</h3>
+        <ul>
+          <li>zip を展開して <b>Game\JumpGame.exe</b> を起動（Windows 10/11）。ソースコードは <b>SourceCode</b> フォルダ</li>
+          <li><b>画面を長押し</b>で溜める → <b>離すと</b>跳ぶ。長く溜めるほど遠くへ</li>
+          <li>次の足場に乗れば 1 点。<b>真ん中に乗ると「ぴったり」</b>で、連続するほど高得点</li>
+          <li>足場から落ちたらゲームオーバー。<b>クリック</b>でもう一度、<b>Esc</b> で終了</li>
+          <li>最高記録はパソコンに保存されます</li>
+        </ul>
+      </div>
+      <div class="box" style="margin-top:5mm">
+        <h3>開発の体制</h3>
+        <p><span class="tag t-me">自分</span>企画・ゲームデザイン・見た目と手ざわりの判断・仕様の決定・試遊と調整の指示<br>
+           <span class="tag t-ai">AI</span>実装は AI コーディングエージェント（Claude Code）に指示し、結果を遊んで確かめながら進めました（詳しくは 9 ページ）</p>
+      </div>
+    </div>
+  </div>
+  <div class="no">2</div>
+</section>
+
+<!-- 3 コア -->
+<section class="page">
+  <div class="kicker">遊べる試作 ①</div>
+  <h2>押す → 離す → 着地。その一瞬ずつに反応を返す</h2>
+  <div class="shots">
+    <div class="shot"><img src="img/m2b_idle.png"><p><b>待つ</b><br>次の足場までの距離を目で測る</p></div>
+    <div class="shot"><img src="img/m2b_press.png"><p><b>溜める</b><br>キャラが縦に潰れ、足場も沈む。数字のゲージは出さず、見た目だけで溜めを伝える</p></div>
+    <div class="shot"><img src="img/m2b_perfect.png"><p><b>ぴったり</b><br>天面が光るパッドになり色が残る。通った道に「うまくいった記録」が並ぶ</p></div>
+    <div class="shot"><img src="img/m2b_burst.png"><p><b>連続ぴったり</b><br>一瞬止まり（ヒットストップ）、粒がはじけ、カメラが沈む。連続するほど大きく</p></div>
+  </div>
+  <div class="no">3</div>
+</section>
+
+<!-- 4 手ざわり -->
+<section class="page">
+  <div class="kicker">遊べる試作 ②</div>
+  <h2>手ざわり（ゲームフィール）の作り込み</h2>
+  <div class="grid3">
+    <div class="box"><h3>足場を 1 本の「ばね」に</h3><p>「どれだけ縮んでいるか」1つの値で、沈み・天面のふくらみ・離したときの跳ね返りをまとめて動かす。押している間は粘り強く、離したら弾むように、ばねの減衰を切り替える。</p></div>
+    <div class="box"><h3>押した瞬間に 2 割沈む</h3><p>一瞬のタップでも指に手ごたえが返るよう、押した瞬間に 2 割沈め、そこから ease-out でゆっくり沈む。キャラの潰れも同じカーブでそろえる。</p></div>
+    <div class="box"><h3>ヒットストップ</h3><p>「ぴったり」の瞬間だけ、ゲームの時間を 0.05 秒止める。格闘ゲームで使われる手法で、衝撃の重さが伝わる。</p></div>
+    <div class="box"><h3>音階で上がる着地音</h3><p>着地音は「ド・レ・ミ・ソ・ラ」の5音。ぴったりが続くほど高くなり、成功の連続が耳でもわかる。5音の音階はどの順でも濁らない。</p></div>
+    <div class="box"><h3>難易度の波</h3><p>足場は進むほど小さく、遠くなる（smoothstep で序盤はゆるく）。12 個ごとに大きく近い「ひと休み」の足場を挟み、緊張とゆるみの波を作る。</p></div>
+    <div class="box"><h3>新しい足場は落ちてきて弾む</h3><p>次の足場が上から落ちてきて「ぽよん」と止まる。画面に動きが生まれ、次の目標に自然と目が行く。</p></div>
+  </div>
+  <div class="no">4</div>
+</section>
+
+<!-- 5 技術 -->
+<section class="page">
+  <div class="kicker">遊べる試作 ③</div>
+  <h2>仕組みの工夫（なぜそう作ったか）</h2>
+  <table>
+    <tr><th style="width:22%">仕組み</th><th>なぜ・どう動くか</th><th style="width:20%">ファイル</th></tr>
+    <tr><td><b>ジャンプは物理エンジンを使わず計算で決める</b></td><td>大事なのは「どこに着地するか」だけ。物理エンジンだと同じ操作でも結果がぶれる。計算なら同じ操作で必ず同じ結果になり、軽く、テストできる。飛距離＝最低距離＋溜め秒数×速さ、高さは 4h·t(1−t) の放物線。</td><td class="file">JumpMath.cs</td></tr>
+    <tr><td><b>状態で動きを分ける</b></td><td>キャラは「待機 → 溜め → 空中 → 着地／落下」の状態を順に移る（ステートマシン）。「空中では入力を受けない」などのルールを状態ごとに書けて、バグが入りにくい。</td><td class="file">PlayerController.cs</td></tr>
+    <tr><td><b>係ごとに分け、進行役がつなぐ</b></td><td>足場・キャラ・カメラ・音・画面表示を別のクラスにし、キャラは「着地した」「落ちた」という知らせ（C# の event）を出すだけ。音やスコアのルールを変えても、直す場所は 1 か所で済む。</td><td class="file">GameManager.cs</td></tr>
+    <tr><td><b>調整用の数値を設定ファイルに</b></td><td>溜めの上限・飛距離・足場の大きさ・カメラ・配色を ScriptableObject に出し、コードを触らずに Inspector で何十回も調整できるようにした（再生中の変更もすぐ反映）。</td><td class="file">GameConfig.cs<br>WorldPalette.cs</td></tr>
+    <tr><td><b>効果音をプログラムで合成</b></td><td>音声ファイルを使わず、波形を計算して効果音を作る。素材がなくても手ざわりを確かめられ、音の高さを音階で自由に変えられる。</td><td class="file">SynthSfx.cs</td></tr>
+    <tr><td><b>自動テストとシーンの自動生成</b></td><td>ジャンプの計算・着地判定・難易度を 9 件の自動テストで守る。シーンや設定ファイルもスクリプト 1 つで作り直せるので、壊れても同じ状態に戻せ、変更は Git に残る。</td><td class="file">JumpMathTests.cs<br>PrototypeSceneBuilder.cs</td></tr>
+  </table>
+  <div class="no">5</div>
+</section>
+
+<!-- 6 企画 -->
+<section class="page">
+  <div class="kicker">企画 ①</div>
+  <h2>完成形の構想</h2>
+  <div class="big-quote">ファンキーな音楽に乗って、溜めて跳んで、<br>腹ペコの捕食者から逃げ続ける。食べられても、まだ終わりじゃない。</div>
+  <div class="flow">
+    <div class="step"><b>1. 溜めて跳ぶ</b><p>長押しで溜め、離して跳ぶ。次の足場に乗り続ける（試作で実装済み）</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2. 後ろから迫られる</b><p>捕食者が一定の速さで迫る。<b>溜めている間も迫る</b>ので、「じっくり溜めたい」と「急ぎたい」の板挟みになる</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>3. 時間が流れる</b><p>進むほど朝 → 夕方 → 夜 → また朝へ。スコアを「3日目の夕方まで生きた」とも言える</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>4. 食べられたら…</b><p>うんちとして復活できる（次のページ）</p></div>
+  </div>
+  <div class="row">
+    <div class="col box"><h3>捕食者のルール</h3><ul><li>真ん中に乗ると、捕食者が一瞬ひるんで距離が開く</li><li>画面の下端に影や口がだんだん見えてきて、距離を伝える</li><li>速さは BGM のテンポと連動</li></ul></div>
+    <div class="col box"><h3>世界観（検討中）</h3><ul><li>主人公は食べ物（マシュマロなど）。ピクニックから逃げ出す</li><li>捕食者はグース（ガチョウ）。食いしん坊で、追いかけてくる</li><li>食べ物は「潰れて弾む」動きと相性が良く、「食べられる → うんち」にも自然につながる</li></ul></div>
+  </div>
+  <div class="no">6</div>
+</section>
+
+<!-- 7 うんち復活 -->
+<section class="page">
+  <div class="kicker">企画 ② ── いちばんの独自アイデア</div>
+  <h2>食べられても、うんちになって復活できる</h2>
+  <div class="flow">
+    <div class="step"><b>① 食べられる</b><p>捕食者に追いつかれてパクッ。ゲームオーバー画面へ</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>② ぽとっ</b><p>画面のどこかで、捕食者のおしりから自分がうんちになって出てくる。<b>説明はしない</b></p></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>③ 気づいてタップ</b><p>タップできたら、うんちの姿で続きから遊べる（1プレイ1回）</p></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>④ 小さくなりながら跳ぶ</b><p>跳ぶたびに足場に跡が残り、少しずつ小さくなって、最後は消える</p></div>
+  </div>
+  <div class="grid2">
+    <div class="box"><h3>なぜ面白いか</h3><p>ゲームオーバーの瞬間が「くやしい」から「笑える・もう一回」に変わる。説明しないので、気づいた人だけの発見になり、人に話したくなる。食べ物が主人公の世界観とも一本の筋でつながっている。</p></div>
+    <div class="box"><h3>遊びとしての工夫</h3><p>小さくなるほど軽くなり、<b>同じ溜めでも遠くへ飛ぶ</b>ので、操作感が変わっていくこと自体が遊びになる。うんちで進んだ距離は「うんち記録」として別に残す。見た目は下品にしすぎず、顔つき・キラッと光るなどかわいく。</p></div>
+    <div class="box"><h3>気づいてもらうための仕掛け</h3><p>初めて食べられたときだけ、うんちが小さく震えて「ぷっ」と鳴る。2回目からはヒントなし。</p></div>
+    <div class="box"><h3>シェア</h3><p>食べられる瞬間とうんちの姿を、自動で 1 枚の画像にまとめて共有できる。</p></div>
+  </div>
+  <div class="no">7</div>
+</section>
+
+<!-- 8 ほかのアイデア -->
+<section class="page">
+  <div class="kicker">企画 ③</div>
+  <h2>ほかのアイデア</h2>
+  <div class="grid3">
+    <div class="box"><h3>音楽そのものを遊びに</h3><p>BGM の拍に合わせて着地すると「グルーヴ」がたまり、BGM に楽器が増えていく（ドラム → ベース → ホーン）。拍を外すと楽器が減る。合わせなくても遊べるが、上手い人ほど音楽が豪華になる。</p></div>
+    <div class="box"><h3>足場が楽器</h3><p>着地するたび、曲のキーに合った音が鳴る。ぴったりが続くとフレーズになる。キャラを替えると着地音の楽器も変わる。</p></div>
+    <div class="box"><h3>強く溜めると 1 個飛ばせる</h3><p>先の足場が複数見えていて、強く溜めれば 1 個飛ばして距離を稼げる。捕食者と組み合わせると「安全に 1 個ずつか、危険を取って飛ばすか」の判断が毎回生まれる。</p></div>
+    <div class="box"><h3>進むほど成長する</h3><p>マシュマロがだんだんこんがり焼けていくように、進んだ距離が見た目でわかる。大きさは変えず、色や形で見せる（足場が見えにくくならないように）。</p></div>
+    <div class="box"><h3>エリアの移り変わり</h3><p>一定の距離ごとに、配色・足場の物・背景が変わる（レジャーシート → 原っぱ → …）。「次のエリアが見たい」が続ける理由になる。</p></div>
+    <div class="box"><h3>集める物は「判断」を増やすときだけ</h3><p>ただのコインではなく世界観の物（角砂糖など）を、足場の端や飛ばした先に置く。「取りに行くか、安全に行くか」を選ばせる。</p></div>
+  </div>
+  <div class="no">8</div>
+</section>
+
+<!-- 9 作り方 -->
+<section class="page">
+  <div class="kicker">作り方</div>
+  <h2>AI と共同で開発し、判断は自分で下す</h2>
+  <div class="row">
+    <div class="col">
+      <div class="box" style="margin-bottom:5mm">
+        <h3>役割分担</h3>
+        <p><span class="tag t-me">自分</span>何を作るか（企画・アイデア）、どう見えるべきか・どう触れるべきかの判断、試遊して「沈みが弱い」「この演出は邪魔」と直す指示、仕様の決定。</p>
+        <p style="margin-top:2mm"><span class="tag t-ai">AI</span><b>使用ツール：Claude Code</b>（Anthropic の AI コーディングエージェント）。<b>使った範囲：</b>C# のコード、シーンの組み立て、効果音の合成、自動テスト。Unity を CLI から操作し、画面を撮影して確認しながら進めた。</p><p style="margin-top:2mm"><span class="tag t-me">確認</span>AI が作ったものは毎回自分で遊んで確かめ、採用・やり直しを判断した。</p>
+      </div>
+      <div class="box">
+        <h3>進め方の工夫</h3>
+        <ul>
+          <li><b>候補を並べて選ぶ</b>：見た目は毎回 3〜9 案を同じ条件で撮影して比べ、自分が選ぶ</li>
+          <li><b>決めたことは理由つきで記録</b>（決定ログ）。後から「なぜこうしたか」を説明できる</li>
+          <li><b>仕組みの解説ノート</b>を作りながら進め、実装の中身を自分の言葉で説明できるようにしている</li>
+          <li>ほかのゲームの<b>ルールは参考にしても、表現はまねない</b>（例：ぴったりの演出を独自の形に作り直した）</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <h3 style="margin-bottom:3mm">例：配色を 3 案で比べて選んだ</h3>
+      <div class="shots">
+        <div class="shot"><img src="img/lookJ.png" style="height:70mm"><p>J（採用）</p></div>
+        <div class="shot"><img src="img/lookH.png" style="height:70mm"><p>H</p></div>
+        <div class="shot"><img src="img/lookI.png" style="height:70mm"><p>A2</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="no">9</div>
+</section>
+
+<!-- 10 今後 -->
+<section class="page">
+  <div class="kicker">これから</div>
+  <h2>今の到達点と、完成までの計画</h2>
+  <table>
+    <tr><th style="width:24%">段階</th><th style="width:12%">状態</th><th>中身</th></tr>
+    <tr><td><b>コアの試作</b></td><td><span class="tag t-done">完了</span></td><td>溜めジャンプ・着地判定・ぴったり・足場の自動生成・難易度・手ざわり・効果音・自動テスト・Windows 版</td></tr>
+    <tr><td><b>世界観と見た目</b></td><td><span class="tag t-plan">進行中</span></td><td>テーマ（ピクニック × 音楽）と主人公（マシュマロ）を決定。足場・捕食者の見た目を候補から選んでいる段階</td></tr>
+    <tr><td><b>ルールの仕上げ</b></td><td><span class="tag t-plan">次</span></td><td>捕食者（グース）、<b>うんち復活</b>、1 個飛ばし、得点の倍率とグルーヴ</td></tr>
+    <tr><td><b>演出・音・画面</b></td><td><span class="tag t-plan">予定</span></td><td>ホーム・結果画面・設定、時間の流れ（朝 → 夕 → 夜）、ファンクの BGM</td></tr>
+    <tr><td><b>公開</b></td><td><span class="tag t-plan">予定</span></td><td>ブラウザで遊べる Web 版（unityroom）、のちにスマホ向けの縦画面</td></tr>
+  </table>
+  <p class="sub" style="margin-top:8mm">お読みいただき、ありがとうございました。</p>
+  <div class="no">10</div>
+</section>
+
+</body>
+</html>
