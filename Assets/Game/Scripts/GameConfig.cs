@@ -1,0 +1,79 @@
+using UnityEngine;
+
+namespace JumpGame
+{
+    /// <summary>
+    /// 遊び心地を決める数値をまとめた設定ファイル。
+    /// コードを書き換えずに、Inspectorで数値を変えて調整できる（Play中に変えるとすぐ反映される）。
+    /// </summary>
+    [CreateAssetMenu(menuName = "JumpGame/Game Config", fileName = "GameConfig")]
+    public class GameConfig : ScriptableObject
+    {
+        [Header("溜め → 飛距離")]
+        [Tooltip("これ以上は溜めても飛距離が伸びない（秒）")]
+        public float maxChargeTime = 1.6f;
+        [Tooltip("一瞬タップしたときの飛距離")]
+        public float minJumpDistance = 0.6f;
+        [Tooltip("1秒溜めるごとに伸びる飛距離")]
+        public float distancePerSecond = 3.2f;
+
+        [Header("ジャンプの弧")]
+        public float jumpBaseDuration = 0.32f;
+        public float jumpDurationPerUnit = 0.04f;
+        public float jumpBaseHeight = 0.8f;
+        public float jumpHeightPerUnit = 0.18f;
+
+        [Header("足場の生成")]
+        public float platformSizeMin = 1.3f;
+        public float platformSizeMax = 2.3f;
+        [Tooltip("足場どうしの縁と縁のすき間")]
+        public float gapMin = 0.6f;
+        public float gapMax = 2.4f;
+        [Tooltip("中心からこの距離以内に着地したら「ぴったり」")]
+        public float perfectRadius = 0.25f;
+        public float topY = 0f;
+        public float groundY = -6f;
+        [Tooltip("後ろに残しておく足場の数")]
+        public int keepPlatforms = 8;
+
+        [Header("難易度（進むほど難しく）")]
+        [Tooltip("この個数だけ進むと、いちばん難しい設定になる")]
+        public int difficultyRampCount = 60;
+        [Tooltip("いちばん難しいときの足場の大きさ（最小・最大）")]
+        public float platformSizeMinHard = 0.9f;
+        public float platformSizeMaxHard = 1.5f;
+        [Tooltip("いちばん難しいときの、すき間の最大")]
+        public float gapMaxHard = 3.0f;
+        [Tooltip("この個数ごとに、大きく近い「ひと休み」の足場を出す（0で出さない）")]
+        public int breatherEvery = 12;
+
+        [Header("見た目の手ごたえ")]
+        [Tooltip("溜めたときにキャラが潰れる量（0〜1）")]
+        public float chargeSquash = 0.42f;
+        [Tooltip("溜めきったときに足場が沈む深さ")]
+        public float platformPress = 0.6f;
+        [Tooltip("押した瞬間にすぐ沈む割合（0〜1）。指を置いただけで手ごたえが返る")]
+        public float pressInstantDip = 0.2f;
+        [Tooltip("溜めたときに天面が横にふくらむ割合")]
+        public float platformBulge = 0.08f;
+        [Tooltip("離した瞬間に足場が跳ね上がる勢い（大きいほど「ボヨン」が強い）")]
+        public float releaseKick = 3f;
+        [Tooltip("キャラの大きさ（1 = 元の大きさ）")]
+        public float playerScale = 0.88f;
+
+        [Header("着地の演出")]
+        [Tooltip("「ぴったり」で一瞬止まる時間（秒）。連続するほど少し長くなる")]
+        public float hitStop = 0.05f;
+        public float hitStopPerStreak = 0.012f;
+        public float hitStopMax = 0.1f;
+
+        [Header("カメラ")]
+        public float cameraPitch = 50f;
+        public float cameraYaw = 45f;
+        public float cameraDistance = 40f;
+        public float cameraFov = 22f;
+        public float cameraSmoothTime = 0.35f;
+        [Tooltip("溜めきったときに画角が狭まる割合（溜めるほど少しズームして緊張感を出す）")]
+        public float cameraChargeZoom = 0.05f;
+    }
+}
