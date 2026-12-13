@@ -29,6 +29,8 @@ namespace JumpGame
         static int s_paletteIndex;
         static bool s_skipTitle;
         const string BestKey = "best_score";
+        /// <summary>撮影・確認用：ゲーム全体の速さ（ふだんは1）。一瞬止める演出の後は、この速さに戻す。</summary>
+        public static float BaseTimeScale = 1f;
 
         public Phase CurrentPhase { get; private set; } = Phase.Title;
         public int Score { get; private set; }
@@ -437,7 +439,7 @@ namespace JumpGame
         {
             Time.timeScale = 0f;
             yield return new WaitForSecondsRealtime(seconds);
-            Time.timeScale = 1f;
+            Time.timeScale = BaseTimeScale;
         }
 
         void OnFell()
