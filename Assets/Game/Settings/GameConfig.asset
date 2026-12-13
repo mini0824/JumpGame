@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14924ea15eea0a7429a8ec470e710219, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: JumpGame.Runtime::JumpGame.GameConfig
-  maxChargeTime: 1.6
+  maxChargeTime: 1.35
   minJumpDistance: 0.6
-  distancePerSecond: 3.2
+  distancePerSecond: 4
   jumpBaseDuration: 0.32
   jumpDurationPerUnit: 0.04
   jumpBaseHeight: 0.8
   jumpHeightPerUnit: 0.18
-  platformSizeMin: 1.1
-  platformSizeMax: 2
+  platformSizeMin: 1
+  platformSizeMax: 1.8
   gapMin: 1
   gapMax: 3
   perfectRadius: 0.25

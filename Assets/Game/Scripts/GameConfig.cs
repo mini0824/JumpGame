@@ -11,13 +11,13 @@ namespace JumpGame
     {
         [Header("溜め → 飛距離")]
         [Tooltip("これ以上は溜めても飛距離が伸びない（秒）")]
-        public float maxChargeTime = 1.6f;
+        public float maxChargeTime = 1.35f;
         [Tooltip("一瞬タップしたときの飛距離")]
         public float minJumpDistance = 0.6f;
         [Tooltip("これより短く押して離したら、前へ進まずその場でぴょんと跳ねる（秒）。スタートのつもりのクリックで落ちないように")]
         public float tapHopTime = 0.14f;
         [Tooltip("1秒溜めるごとに伸びる飛距離")]
-        public float distancePerSecond = 3.2f;
+        public float distancePerSecond = 4.0f;
 
         [Header("ジャンプの弧")]
         public float jumpBaseDuration = 0.32f;
@@ -26,8 +26,8 @@ namespace JumpGame
         public float jumpHeightPerUnit = 0.18f;
 
         [Header("足場の生成")]
-        public float platformSizeMin = 1.3f;
-        public float platformSizeMax = 2.3f;
+        public float platformSizeMin = 1.0f;
+        public float platformSizeMax = 1.8f;
         [Tooltip("足場どうしの縁と縁のすき間")]
         public float gapMin = 0.6f;
         public float gapMax = 2.4f;
@@ -40,14 +40,14 @@ namespace JumpGame
 
         [Header("難易度（進むほど難しく）")]
         [Tooltip("この個数だけ進むと、いちばん難しい設定になる")]
-        public int difficultyRampCount = 40;
+        public int difficultyRampCount = 30;
         [Tooltip("いちばん難しいときの足場の大きさ（最小・最大）")]
-        public float platformSizeMinHard = 0.75f;
-        public float platformSizeMaxHard = 1.25f;
+        public float platformSizeMinHard = 0.65f;
+        public float platformSizeMaxHard = 1.05f;
         [Tooltip("いちばん難しいときの、すき間の最大")]
         public float gapMaxHard = 3.8f;
         [Tooltip("この個数ごとに、大きく近い「ひと休み」の足場を出す（0で出さない）")]
-        public int breatherEvery = 12;
+        public int breatherEvery = 15;
 
         [Header("見た目の手ごたえ")]
         [Tooltip("溜めたときにキャラが潰れる量（0〜1）")]

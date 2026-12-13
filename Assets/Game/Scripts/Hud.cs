@@ -96,7 +96,7 @@ namespace JumpGame
             var t = _title.transform;
             // 長押しするほど遠くへ跳ぶので、名前も「ジャーンプ」と伸ばす
             // タイトルは白い文字に、空の色を濃くした厚み。色数をしぼって、空の色になじませる
-            BlockText.Create(t, "Title", 29f, _paper, _deep, new Vector2(0.5f, 0.86f), Vector2.zero, 0.5f).Set("JUUUMP!");
+            BlockText.Create(t, "Title", 26f, _paper, _deep, new Vector2(0.5f, 0.85f), Vector2.zero, 0.5f).UseTall().Set("JUUUMP!");
 
             // 始め方の見本：押すと沈む白い板と、溜まっていくゲージ。
             // 「HOLD」で沈んでゲージが溜まり、離すと「JUMP!」と跳ね上がる、をくり返して見せる。

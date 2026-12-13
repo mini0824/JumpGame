@@ -51,6 +51,18 @@ namespace JumpGame
             [' '] = new[] { "..", "..", "..", "..", ".." },
         };
 
+        /// <summary>タイトル用の縦7マスの文字。5マスでは P の輪が小さすぎて読みにくいので、
+        /// 縦を伸ばし、丸いところは「角を1マス欠く」という同じ決まりで全部の文字をそろえる。</summary>
+        static readonly Dictionary<char, string[]> Tall = new Dictionary<char, string[]>
+        {
+            ['J'] = new[] { "...#", "...#", "...#", "...#", "...#", "#..#", ".##." },
+            ['U'] = new[] { "#..#", "#..#", "#..#", "#..#", "#..#", "#..#", ".##." },
+            ['M'] = new[] { "#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#" },
+            ['P'] = new[] { "###.", "#..#", "#..#", "###.", "#...", "#...", "#..." },
+            ['!'] = new[] { "#", "#", "#", "#", "#", ".", "#" },
+        };
+
+        Dictionary<char, string[]> _glyphs = Glyphs;
         RectTransform _rt, _shadowRoot, _mainRoot;
         readonly List<Image> _main = new List<Image>();
         readonly List<Image> _shadow = new List<Image>();
@@ -90,6 +102,14 @@ namespace JumpGame
             return rt;
         }
 
+        /// <summary>タイトル用の縦長の文字に切りかえる（Set の前に呼ぶ）。</summary>
+        public BlockText UseTall()
+        {
+            _glyphs = Tall;
+            _text = null;
+            return this;
+        }
+
         public void SetColors(Color main, Color shadow)
         {
             _mainColor = main;
@@ -108,21 +128,22 @@ namespace JumpGame
             int width = 0;
             for (int c = 0; c < text.Length; c++)
             {
-                if (!Glyphs.TryGetValue(text[c], out var g)) continue;
+                if (!_glyphs.TryGetValue(text[c], out var g)) continue;
                 width += g[0].Length + (c < text.Length - 1 ? 1 : 0);
             }
-            _rt.sizeDelta = new Vector2(width * _cell, 5f * _cell);
+            int rows = _glyphs == Tall ? 7 : 5;
+            _rt.sizeDelta = new Vector2(width * _cell, rows * _cell);
 
             int used = 0, x = 0;
             float drop = _cell * 0.3f; // 影を右下にどれだけずらすか（ブロックの厚みに見える）
             foreach (char ch in text)
             {
-                if (!Glyphs.TryGetValue(ch, out var g)) continue;
-                for (int row = 0; row < 5; row++)
+                if (!_glyphs.TryGetValue(ch, out var g)) continue;
+                for (int row = 0; row < rows; row++)
                     for (int col = 0; col < g[row].Length; col++)
                     {
                         if (g[row][col] != '#') continue;
-                        var pos = new Vector2((x + col) * _cell, (4 - row) * _cell);
+                        var pos = new Vector2((x + col) * _cell, (rows - 1 - row) * _cell);
                         Place(Cell(_shadow, _shadowRoot, used, _shadowColor), pos + new Vector2(drop, -drop));
                         Place(Cell(_main, _mainRoot, used, _mainColor), pos);
                         used++;
