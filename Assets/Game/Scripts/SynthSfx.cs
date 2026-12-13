@@ -29,8 +29,10 @@ namespace JumpGame
 
             _jump = Make("jump", 0.14f, t => Mathf.Lerp(330f, 760f, t / 0.14f), Wave.Triangle, t => 1f - t / 0.14f);
             _fall = Make("fall", 0.6f, t => Mathf.Lerp(700f, 110f, t / 0.6f), Wave.Square, t => 0.5f * (1f - t / 0.6f));
-            _press = Make("press", 0.09f, t => Mathf.Lerp(150f, 90f, t / 0.09f), Wave.Sine, t => 1f - t / 0.09f);
-            _thud = Make("thud", 0.12f, t => Mathf.Lerp(160f, 70f, t / 0.12f), Wave.Sine, t => 1f - t / 0.12f);
+            // マシュマロらしい音：やわらかい空気のかたまりを押しつぶすような「むにゅ」「ぽふっ」
+            // （キャラごとに音を変えられるよう、ここだけ差し替えれば済む作りにする）
+            _press = MakePuff("squeeze", 0.16f, 210f, 120f, 0.35f, 0.08f, 0.05f);
+            _thud = MakePuff("puff", 0.13f, 150f, 80f, 0.75f, 0.18f, 0.004f);
             _notes = new AudioClip[Scale.Length];
             for (int i = 0; i < Scale.Length; i++)
             {
@@ -39,7 +41,7 @@ namespace JumpGame
             }
         }
 
-        /// <summary>指を置いた瞬間の「むにっ」という低い音。</summary>
+        /// <summary>指を置いた瞬間の「むにゅ」という、マシュマロを押しつぶす音。</summary>
         public void Press() => _oneShot.PlayOneShot(_press, 0.45f);
         public void StartCharge() { _chargeLoop.pitch = 1f; _chargeLoop.Play(); }
         public void UpdateCharge(float amount01) { _chargeLoop.pitch = 1f + amount01 * 1.2f; }
@@ -54,6 +56,34 @@ namespace JumpGame
             int i = Mathf.Clamp(step, 0, Scale.Length - 1);
             _oneShot.PlayOneShot(_notes[i], perfect ? 0.45f : 0.3f);
             if (perfect) _oneShot.PlayOneShot(_notes[Mathf.Min(i + 2, Scale.Length - 1)], 0.25f);
+        }
+
+        /// <summary>
+        /// 「ぽふっ」系の音：低くて丸い音（周波数 f0→f1 に下がる）に、こもった息のような雑音を混ぜる。
+        /// 雑音は「ひとつ前の値に少しずつ近づける」だけの簡単なフィルター（ローパス）で高い音を削り、やわらかくする。
+        /// wobble = ぷるぷる揺れる量（音程の揺れ）、attack = 立ち上がりの秒数。
+        /// </summary>
+        static AudioClip MakePuff(string name, float seconds, float f0, float f1, float noise, float wobble, float attack)
+        {
+            int n = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[n];
+            var rng = new System.Random(name.GetHashCode());
+            double phase = 0;
+            float lp = 0f;
+            for (int s = 0; s < n; s++)
+            {
+                float t = s / (float)Rate, k = t / seconds;
+                float f = Mathf.Lerp(f0, f1, Mathf.Sqrt(k)) * (1f + wobble * Mathf.Sin(t * 2f * Mathf.PI * 22f));
+                phase += f / Rate;
+                float tone = Mathf.Sin((float)(phase * 2.0 * System.Math.PI));
+                lp += ((float)rng.NextDouble() * 2f - 1f - lp) * 0.08f;   // こもった雑音
+                float env = Mathf.Min(1f, t / Mathf.Max(attack, 0.001f)) * (1f - k) * (1f - k);
+                float fade = Mathf.Min(1f, (n - s) / (Rate * 0.004f));
+                data[s] = (tone * (1f - noise) + lp * 3f * noise) * env * fade;
+            }
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         enum Wave { Sine, Triangle, Square, Pluck }

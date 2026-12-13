@@ -91,7 +91,38 @@ namespace JumpGame
             sun.intensity = _palette.sunIntensity;
 
             // 地面（足場の下に広がる面）
-            _mats.Box("Ground", transform, new Vector3(0f, config.groundY - 0.5f, 0f), new Vector3(2000f, 1f, 2000f), _palette.ground, false);
+            // 地面＝ピクニックのレジャーシート（ギンガムチェック）
+            var ground = _mats.Box("Ground", transform, new Vector3(0f, config.groundY - 0.5f, 0f), new Vector3(2000f, 1f, 2000f), Color.white, false);
+            var mat = new Material(baseMaterial) { name = "Mat_Gingham" };
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetTexture("_BaseMap", GinghamTexture(_palette.ground, _palette.background));
+            mat.SetTextureScale("_BaseMap", new Vector2(1000f, 1000f)); // 1マス＝1（マシュマロより少し大きい）
+            ground.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        }
+
+        /// <summary>
+        /// ギンガムチェックを4×4ピクセルで作る。縦と横の帯が重なる所が一番濃く、片方だけの所が中間、どちらもない所が淡い。
+        /// 点で拡大（Point）するので、ぼやけず、ブロックの世界に合うくっきりした格子になる。
+        /// </summary>
+        static Texture2D GinghamTexture(Color dark, Color light)
+        {
+            dark = Color.Lerp(dark, light, 0.3f);           // 地面が主役にならないよう、濃さは控えめに
+            var mid = Color.Lerp(dark, light, 0.5f);
+            var pale = Color.Lerp(dark, light, 0.85f);
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Repeat,
+                name = "Gingham",
+            };
+            for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++)
+            {
+                bool bx = x < 2, by = y < 2;
+                tex.SetPixel(x, y, bx && by ? dark : (bx || by ? mid : pale));
+            }
+            tex.Apply();
+            return tex;
         }
 
         string HintText()
@@ -178,7 +209,7 @@ namespace JumpGame
                 Score += 1;
                 _rig.Kick(0.8f);
                 // 普通の着地でも天面に淡く色がつく（乗った足跡が道に残る）
-                p.LightUp(_mats.Get(Color.Lerp(p.SideColor, Color.white, 0.45f)), 1.2f);
+                p.LightUp(_mats.Get(Color.Lerp(p.PaintColor, Color.white, 0.45f)), 1.2f);
             }            _hud.SetScore(Score);
             _sfx.Land(_perfectStreak, perfect);
 
@@ -195,7 +226,7 @@ namespace JumpGame
         void PlayPerfect(Platform p, Vector3 at)
         {
             int lv = Mathf.Min(_perfectStreak - 1, 4); // 0〜4
-            var lit = Color.Lerp(p.SideColor, Color.white, 0.12f);
+            var lit = Color.Lerp(p.PaintColor, Color.white, 0.12f);
             p.LightUp(_mats.Get(lit), 2.6f);
             _fx.Burst(at, new[] { lit, _palette.body, _palette.accent }, 8 + 3 * lv, 1f + 0.12f * lv);            _rig.Kick(1.6f + 0.35f * lv);
             float stop = Mathf.Min(config.hitStop + config.hitStopPerStreak * lv, config.hitStopMax);

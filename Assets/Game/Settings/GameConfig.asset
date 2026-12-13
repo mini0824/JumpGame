@@ -25,7 +25,7 @@ MonoBehaviour:
   gapMax: 2.4
   perfectRadius: 0.25
   topY: 0
-  groundY: -6
+  groundY: -3.2
   keepPlatforms: 8
   chargeSquash: 0.42
   platformPress: 0.6

@@ -32,7 +32,7 @@ namespace JumpGame
         [Tooltip("中心からこの距離以内に着地したら「ぴったり」")]
         public float perfectRadius = 0.25f;
         public float topY = 0f;
-        public float groundY = -6f;
+        public float groundY = -3.2f;
         [Tooltip("後ろに残しておく足場の数")]
         public int keepPlatforms = 8;
 

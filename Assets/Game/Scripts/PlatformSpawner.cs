@@ -5,7 +5,7 @@ namespace JumpGame
 {
     /// <summary>
     /// 足場を1つずつ自動で作る。次の足場は「前（+Z）」か「右（+X）」のどちらかに、
-    /// 大きさとすき間をランダムにして置く。古い足場は後ろから順に消す。
+    /// 大きさとすき間をランダムにして置く。見た目はピクニックの物（PicnicProps）。古い足場は後ろから順に消す。
     /// </summary>
     public class PlatformSpawner : MonoBehaviour
     {
@@ -14,10 +14,10 @@ namespace JumpGame
         MaterialCache _mats;
         readonly List<Platform> _alive = new List<Platform>();
         int _lastSide = -1;
+        int _lastKind = -1;
         int _count;
         int _spawned; // 最初の足場から数えて何個目か（難易度に使う）
 
-        const float TopThickness = 0.28f;
         const float TopOverhang = 0.12f;
 
         public void Init(GameConfig config, WorldPalette palette, MaterialCache mats)
@@ -77,19 +77,19 @@ namespace JumpGame
             while (_palette.platformSides.Length > 1 && side == _lastSide);
             _lastSide = side;
 
-            // 柱の上端は天面の板の中に少し食い込ませておく（押されて板が薄くなっても、すき間が見えないように）
-            float columnTop = -TopThickness * 0.4f;
-            float columnHeight = columnTop - _config.groundY;
-            _mats.Box("Column", visual, new Vector3(0f, columnTop - columnHeight * 0.5f, 0f),
-                new Vector3(size.x, columnHeight, size.y), _palette.platformSides[side]);
-            var top = _mats.Box("Top", visual, new Vector3(0f, -TopThickness * 0.5f, 0f),
-                new Vector3(size.x + TopOverhang, TopThickness, size.y + TopOverhang),
-                Color.Lerp(_palette.platformSides[side], Color.white, 0.74f)); // 白いマシュマロが埋もれないよう、天面は柱の色を淡くした色
+            // ピクニックの物の種類も、直前と同じにならないように選ぶ
+            int kind;
+            do { kind = Random.Range(0, PicnicProps.KindCount); }
+            while (kind == _lastKind);
+            _lastKind = kind;
+
+            float s = size.x + TopOverhang; // 天面の一辺（当たり判定と同じ）
+            var built = PicnicProps.Build((PicnicProps.Kind)kind, visual, s, _config.groundY,
+                _palette.platformSides[side], _palette.accent, _config.perfectRadius * 2f, _mats);
 
             var p = root.gameObject.AddComponent<Platform>();
-            // 判定は見た目の天面（はみ出し込み）に合わせる
-            p.Init(size + new Vector2(TopOverhang, TopOverhang), visual, top.transform, _config);
-            p.SideColor = _palette.platformSides[side];
+            p.Init(new Vector2(s, s), visual, built.Top, built.Paint, _config);
+            p.PaintColor = _palette.platformSides[(side + 1) % _palette.platformSides.Length];
             _alive.Add(p);
             return p;
         }

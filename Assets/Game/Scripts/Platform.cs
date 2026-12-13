@@ -12,8 +12,8 @@ namespace JumpGame
     {
         public Vector2 Size { get; private set; }
         public Vector3 TopCenter => transform.position;
-        /// <summary>柱（側面）の色。「ぴったり」で天面が光るときの色に使う。</summary>
-        public Color SideColor { get; set; }
+        /// <summary>着地で天面につく色。足場の本体とちがう色にして、塗られても物の形（カップなど）が読めるようにする。</summary>
+        public Color PaintColor { get; set; }
 
         /// <summary>見た目の天面が、本来の高さからどれだけ上下しているか。上に乗っているキャラを一緒に動かすのに使う。</summary>
         public float SurfaceOffset => _visual == null ? 0f : _visual.localPosition.y;
@@ -30,13 +30,13 @@ namespace JumpGame
         Spring _appear;        // 出てくるとき、上から落ちてきて弾む
         Spring _pop;           // 「ぴったり」で天面がぽんと膨らむ
 
-        public void Init(Vector2 size, Transform visual, Transform top, GameConfig config)
+        public void Init(Vector2 size, Transform visual, Transform top, MeshRenderer paint, GameConfig config)
         {
             Size = size;
             _visual = visual;
             _top = top;
             _topBase = top.localScale;
-            _topRenderer = top.GetComponent<MeshRenderer>();
+            _topRenderer = paint;
             _config = config;
         }
 
@@ -90,8 +90,8 @@ namespace JumpGame
                 // 押されると天面は薄く・横に広く、伸び上がると細く・厚くなる（ゴムのような体積感）
                 float wide = 1f + s * _config.platformBulge + _pop.Value;
                 float thick = Mathf.Clamp(1f - s * 0.25f, 0.6f, 1.4f);
+                // 天面のグループは原点が天面の高さなので、縦に潰しても天面の高さは変わらない
                 _top.localScale = new Vector3(_topBase.x * wide, _topBase.y * thick, _topBase.z * wide);
-                _top.localPosition = new Vector3(0f, -_topBase.y * thick * 0.5f, 0f); // 天面の高さは保つ
             }
         }
     }
