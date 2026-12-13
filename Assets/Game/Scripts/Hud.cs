@@ -23,7 +23,7 @@ namespace JumpGame
 
         static readonly Color Poop = new Color(0.56f, 0.36f, 0.22f);
 
-        Color _ink, _paper, _shade, _accent, _body;
+        Color _ink, _paper, _shade, _deep, _accent, _body;
         Predator.Colors _hunter;
         RectTransform _canvas;
 
@@ -60,12 +60,15 @@ namespace JumpGame
         Color _dimColor;
 
         float _time;
+        const float PadW = 500f;
 
-        public void Init(WorldPalette pal, Predator.Colors hunter)
+        /// <summary>ground = 始まったときの地面の色。タイトルはこの色の濃い版と白だけで作る（空の色になじむように）。</summary>
+        public void Init(WorldPalette pal, Predator.Colors hunter, Color ground)
         {
             _ink = pal.eye;
             _paper = new Color(1f, 0.98f, 0.95f);
-            _shade = pal.ground;
+            _shade = ground;
+            _deep = Color.Lerp(ground, _ink, 0.5f);
             _accent = pal.accent;
             _body = pal.body;
             _hunter = hunter;
@@ -92,25 +95,23 @@ namespace JumpGame
             _title = Group("Title");
             var t = _title.transform;
             // 長押しするほど遠くへ跳ぶので、名前も「ジャーンプ」と伸ばす
-            BlockText.Create(t, "Title", 29f, _accent, _ink, new Vector2(0.5f, 0.86f), Vector2.zero, 0.5f).Set("JUUUMP!");
+            // タイトルは白い文字に、空の色を濃くした厚み。色数をしぼって、空の色になじませる
+            BlockText.Create(t, "Title", 29f, _paper, _deep, new Vector2(0.5f, 0.86f), Vector2.zero, 0.5f).Set("JUUUMP!");
 
-            // 始め方の見本：押すと沈むボタン（主人公の顔：黄色い体・ピンクの帽子・黒い目）と、溜まっていくゲージ。
+            // 始め方の見本：押すと沈む白い板と、溜まっていくゲージ。
             // 「HOLD」で沈んでゲージが溜まり、離すと「JUMP!」と跳ね上がる、をくり返して見せる。
             // （押せるボタンに見えると「START を押す」と思われ、短いクリックで跳んでしまうため、見本は絵として見せるだけ）
             _pad = new GameObject("HowTo", typeof(RectTransform)).GetComponent<RectTransform>();
             _pad.SetParent(t, false);
             _pad.anchorMin = _pad.anchorMax = new Vector2(0.5f, 0.15f);
-            _pad.sizeDelta = new Vector2(560f, 150f);
-            Box(_pad, "Side", new Vector2(14f, -14f), new Vector2(560f, 150f), _ink);
-            _padFace = Box(_pad, "Face", Vector2.zero, new Vector2(560f, 150f), _body);
-            Box(_padFace, "Cap", new Vector2(0f, 57f), new Vector2(560f, 36f), _accent);
-            Box(_padFace, "EyeL", new Vector2(-206f, -14f), new Vector2(26f, 44f), _ink);
-            Box(_padFace, "EyeR", new Vector2(206f, -14f), new Vector2(26f, 44f), _ink);
-            _padLabel = MakeText(_padFace, "Label", "HOLD", 64, _ink, new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), FontStyle.Bold);
-            Box(_pad, "GaugeBack", new Vector2(0f, -132f), new Vector2(560f, 30f), new Color(_ink.r, _ink.g, _ink.b, 0.18f));
-            _gaugeFill = Box(_pad, "GaugeFill", new Vector2(-280f, -132f), new Vector2(0f, 30f), _accent);
+            _pad.sizeDelta = new Vector2(PadW, 140f);
+            Box(_pad, "Side", new Vector2(12f, -12f), new Vector2(PadW, 140f), _deep);
+            _padFace = Box(_pad, "Face", Vector2.zero, new Vector2(PadW, 140f), _paper);
+            _padLabel = MakeText(_padFace, "Label", "HOLD", 60, _deep, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
+            Box(_pad, "GaugeBack", new Vector2(0f, -118f), new Vector2(PadW, 22f), new Color(1f, 1f, 1f, 0.6f));
+            _gaugeFill = Box(_pad, "GaugeFill", new Vector2(-PadW * 0.5f, -118f), new Vector2(0f, 22f), _deep);
             _gaugeFill.pivot = new Vector2(0f, 0.5f);
-            _titleBest = MakeText(t, "Best", "", 42, _ink, new Vector2(0.5f, 0.045f), Vector2.zero, FontStyle.Bold);
+            _titleBest = MakeText(t, "Best", "", 40, _deep, new Vector2(0.5f, 0.045f), Vector2.zero, FontStyle.Bold);
         }
 
         void BuildPlay()
@@ -350,7 +351,7 @@ namespace JumpGame
                 float c = Mathf.Repeat(_time, 2.2f);
                 bool holding = c < 1.3f;
                 float charge = holding ? c / 1.3f : 1f - Mathf.Clamp01((c - 1.3f) / 0.25f);
-                _gaugeFill.sizeDelta = new Vector2(560f * charge, 30f);
+                _gaugeFill.sizeDelta = new Vector2(PadW * charge, 22f);
                 _padFace.anchoredPosition = holding ? new Vector2(10f, -10f) : Vector2.zero; // 押されて沈む
                 _padLabel.text = holding ? "HOLD" : "JUMP!";
                 float bounce = holding ? 1f - 0.04f * charge : 1f + 0.12f * Mathf.Exp(-(c - 1.3f) * 9f);

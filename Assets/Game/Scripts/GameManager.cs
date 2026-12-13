@@ -67,6 +67,36 @@ namespace JumpGame
 
         static readonly Color PoopColor = new Color(0.56f, 0.36f, 0.22f);
 
+        // ---------------------------------------------------------------- 空の色
+        /// <summary>背景・地面・まわりの光の色の組み合わせ。足場とキャラの色はそのままで、空気の色だけが変わる。</summary>
+        struct Sky
+        {
+            public Color bg, ground, ambSky, ambEq, ambGround;
+            public Sky(Color bg, Color ground, Color ambSky, Color ambEq, Color ambGround)
+            { this.bg = bg; this.ground = ground; this.ambSky = ambSky; this.ambEq = ambEq; this.ambGround = ambGround; }
+            public static Sky Lerp(Sky a, Sky b, float t) => new Sky(Color.Lerp(a.bg, b.bg, t), Color.Lerp(a.ground, b.ground, t),
+                Color.Lerp(a.ambSky, b.ambSky, t), Color.Lerp(a.ambEq, b.ambEq, t), Color.Lerp(a.ambGround, b.ambGround, t));
+        }
+
+        static readonly Sky[] Skies =
+        {
+            // ラベンダー
+            new Sky(new Color(0.914f, 0.882f, 1f), new Color(0.714f, 0.647f, 0.933f), new Color(0.784f, 0.769f, 1f), new Color(0.902f, 0.835f, 0.918f), new Color(0.353f, 0.278f, 0.651f)),
+            // ピーチ
+            new Sky(new Color(1f, 0.905f, 0.80f), new Color(0.98f, 0.76f, 0.62f), new Color(1f, 0.86f, 0.80f), new Color(1f, 0.88f, 0.82f), new Color(0.66f, 0.36f, 0.40f)),
+            // ミント（目が疲れないよう、彩度を落とす）
+            new Sky(new Color(0.89f, 0.94f, 0.91f), new Color(0.70f, 0.83f, 0.79f), new Color(0.87f, 0.94f, 0.92f), new Color(0.90f, 0.93f, 0.90f), new Color(0.30f, 0.46f, 0.47f)),
+            // 空色
+            new Sky(new Color(0.80f, 0.89f, 1f), new Color(0.55f, 0.70f, 0.96f), new Color(0.80f, 0.88f, 1f), new Color(0.86f, 0.90f, 0.96f), new Color(0.30f, 0.38f, 0.70f)),
+        };
+
+        [Tooltip("この数だけ足場を進むごとに、空の色が次の色へ移り変わる")]
+        public int skyEvery = 10;
+        int _skyStart, _skyIndex;
+        Sky _skyNow, _skyFrom;
+        float _skyBlend = 1f;
+        Material _groundMat;
+
         void Start()
         {
             Time.timeScale = 1f; // 一瞬止める演出の途中でやり直しても、止まったままにならないように
@@ -79,7 +109,7 @@ namespace JumpGame
             _rig.Init(config, cam);
             _sfx = gameObject.AddComponent<SynthSfx>();
             _hud = gameObject.AddComponent<Hud>();
-            _hud.Init(_palette, Predator.Colors.Default(_palette));
+            _hud.Init(_palette, Predator.Colors.Default(_palette), _skyNow.ground);
             _fx = new GameObject("Fx").AddComponent<Fx>();
             _fx.Init(_mats);
 
@@ -134,16 +164,49 @@ namespace JumpGame
 
         void ApplyEnvironment()
         {
-            cam.backgroundColor = _palette.background;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = _palette.ambientSky;
-            RenderSettings.ambientEquatorColor = _palette.ambientEquator;
-            RenderSettings.ambientGroundColor = _palette.ambientGround;
             sun.color = _palette.sun;
             sun.intensity = _palette.sunIntensity;
 
-            // 地面（足場の下に広がる面）
-            _mats.Box("Ground", transform, new Vector3(0f, config.groundY - 0.5f, 0f), new Vector3(2000f, 1f, 2000f), _palette.ground, false);
+            // 地面（足場の下に広がる面）。色が移り変わるので、地面だけは専用のマテリアルにする
+            var ground = _mats.Box("Ground", transform, new Vector3(0f, config.groundY - 0.5f, 0f), new Vector3(2000f, 1f, 2000f), _palette.ground, false);
+            _groundMat = new Material(baseMaterial) { name = "Mat_Ground" };
+            ground.GetComponent<MeshRenderer>().sharedMaterial = _groundMat;
+
+            // 空の色は毎回ランダムな色から始まる
+            _skyStart = _skyIndex = Random.Range(0, Skies.Length);
+            ApplySky(Skies[_skyIndex]);
+        }
+
+        void ApplySky(Sky s)
+        {
+            _skyNow = s;
+            cam.backgroundColor = s.bg;
+            RenderSettings.ambientSkyColor = s.ambSky;
+            RenderSettings.ambientEquatorColor = s.ambEq;
+            RenderSettings.ambientGroundColor = s.ambGround;
+            _groundMat.SetColor("_BaseColor", s.ground);
+        }
+
+        /// <summary>進むほど、空の色が次の色へ、ゆっくり移り変わる（同じ景色が続いて飽きないように）。</summary>
+        void UpdateSky()
+        {
+            if (skyEvery <= 0) return;
+            int target = (_skyStart + Mathf.Max(0, _pIdx - 1) / skyEvery) % Skies.Length;
+            if (target != _skyIndex)
+            {
+                _skyIndex = target;
+                _skyFrom = _skyNow;
+                _skyBlend = 0f;
+            }
+            if (_skyBlend < 1f)
+            {
+                _skyBlend = Mathf.Min(1f, _skyBlend + Time.deltaTime / 3f);
+                float e = _skyBlend * _skyBlend * (3f - 2f * _skyBlend);
+                var to = Skies[_skyIndex];
+                ApplySky(Sky.Lerp(_skyFrom, to, e));
+                _skyNow = Sky.Lerp(_skyFrom, to, e);
+            }
         }
 
         string HintText()
@@ -173,6 +236,7 @@ namespace JumpGame
             }
 
             if (CurrentPhase == Phase.Playing) UpdateChase();
+            UpdateSky();
 
             // 終了後、少し待ってからタップでやり直し（落ちた瞬間の連打で即リトライしないように）
             if (CurrentPhase == Phase.Over)
@@ -426,7 +490,7 @@ namespace JumpGame
         void OnLanded(Platform p, bool isNew, bool perfect, float error)
         {
             var at = _player.transform.position;
-            _fx.Dust(at, Color.Lerp(_palette.platformTop, _palette.ground, 0.45f), perfect ? 8 : 6);
+            _fx.Dust(at, Color.Lerp(_palette.platformTop, _skyNow.ground, 0.45f), perfect ? 8 : 6);
             if (!isNew)
             {
                 _rig.Kick(0.6f);
