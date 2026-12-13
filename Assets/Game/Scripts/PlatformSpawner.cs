@@ -48,11 +48,12 @@ namespace JumpGame
             float sizeMin = Mathf.Lerp(_config.platformSizeMin, _config.platformSizeMinHard, d);
             float sizeMax = Mathf.Lerp(_config.platformSizeMax, _config.platformSizeMaxHard, d);
             float gapMax = Mathf.Lerp(_config.gapMax, _config.gapMaxHard, d);
-            float size = breather ? _config.platformSizeMax : Random.Range(sizeMin, sizeMax);
+            float size = breather ? _config.breatherSize : Random.Range(sizeMin, sizeMax);
             var sz = new Vector2(size, size);
             // 中心どうしの距離 = 前の足場の半分 + すき間 + 新しい足場の半分
             float halfFrom = dir == Vector3.right ? from.Size.x * 0.5f : from.Size.y * 0.5f;
-            float gap = breather ? _config.gapMin : Random.Range(_config.gapMin, gapMax);
+            // ひと休みの足場は大きいぶん、すき間は今のいちばん遠い距離の半分まで（遠くても乗りやすい）
+            float gap = Random.Range(_config.gapMin, breather ? (_config.gapMin + gapMax) * 0.5f : gapMax);
             var pos = from.TopCenter + dir * (halfFrom + gap + size * 0.5f);
             pos.y = _config.topY;
             var p = Create(pos, sz);

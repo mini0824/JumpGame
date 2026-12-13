@@ -507,7 +507,7 @@ namespace JumpGame
                 _bestStreak = Mathf.Max(_bestStreak, _perfectStreak);
                 int gain = 2 * _perfectStreak;
                 Score += gain;
-                _hud.Popup(_perfectStreak > 1 ? $"PERFECT x{_perfectStreak}  +{gain}" : $"PERFECT  +{gain}");
+                _hud.Popup("PERFECT", _perfectStreak > 1 ? $"X{_perfectStreak}  +{gain}" : $"+{gain}");
                 PlayPerfect(p, at);
             }
             else

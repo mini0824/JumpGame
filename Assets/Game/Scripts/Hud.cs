@@ -37,7 +37,10 @@ namespace JumpGame
         // ② 遊んでいる間
         CanvasGroup _play;
         BlockText _score;
-        Text _message, _popup, _hint, _dangerLabel;
+        Text _message, _hint, _dangerLabel;
+        RectTransform _popup;
+        CanvasGroup _popupGroup;
+        BlockText _popMain, _popSub;
         Image[] _danger;
         int _dangerLevel;
         float _popupT = 1f;
@@ -120,7 +123,17 @@ namespace JumpGame
             var t = _play.transform;
             _score = BlockText.Create(t, "Score", 24f, _ink, _paper, new Vector2(0f, 1f), new Vector2(64f, -120f), 0f);
             _message = MakeText(t, "Message", "", 56, _ink, new Vector2(0.5f, 0.74f), Vector2.zero, FontStyle.Bold);
-            _popup = MakeText(t, "Popup", "", 72, _ink, new Vector2(0.5f, 0.8f), Vector2.zero, FontStyle.Bold);
+            // 「ぴったり」などの表示。点数と同じブロック文字で、白い文字に、空の色を薄くした影。
+            // 黒い太字だと画面の上で重たく見えるので、明るく透ける色にして、空に浮かぶように見せる
+            _popup = new GameObject("Popup", typeof(RectTransform)).GetComponent<RectTransform>();
+            _popup.SetParent(t, false);
+            _popup.anchorMin = _popup.anchorMax = new Vector2(0.5f, 0.78f);
+            _popupGroup = _popup.gameObject.AddComponent<CanvasGroup>();
+            _popupGroup.alpha = 0f;
+            _popupGroup.blocksRaycasts = false;
+            var faint = new Color(_deep.r, _deep.g, _deep.b, 0.7f);
+            _popMain = BlockText.Create(_popup, "Main", 15f, _paper, faint, new Vector2(0.5f, 0.5f), Vector2.zero, 0.5f);
+            _popSub = BlockText.Create(_popup, "Sub", 9f, _paper, faint, new Vector2(0.5f, 0.5f), new Vector2(0f, -88f), 0.5f);
             _hint = MakeText(t, "Hint", "", 32, _ink, new Vector2(0.5f, 0f), new Vector2(0f, 48f), FontStyle.Normal);
             _hint.alignment = TextAnchor.LowerCenter;
 
@@ -294,9 +307,11 @@ namespace JumpGame
         /// <summary>はらぺこの近さ（0〜3）。3 = すぐ後ろ。</summary>
         public void SetDanger(int level) => _dangerLevel = Mathf.Clamp(level, 0, 3);
 
-        public void Popup(string text)
+        /// <summary>main = 大きい文字、sub = その下の小さい文字（連続数や点数）。</summary>
+        public void Popup(string main, string sub = "")
         {
-            _popup.text = text;
+            _popMain.Set(main);
+            _popSub.Set(sub);
             _popupT = 0f;
         }
 
@@ -361,13 +376,12 @@ namespace JumpGame
             // ② 「ぴったり」などの表示：ぽんと大きく出て、上に浮かびながら消える
             if (_popup != null && _popupT < 1f)
             {
-                _popupT += Time.deltaTime / 0.9f;
-                float pop = 1f + 0.35f * Mathf.Exp(-_popupT * 14f);
-                _popup.rectTransform.localScale = Vector3.one * pop;
-                _popup.rectTransform.anchoredPosition = new Vector2(0f, _popupT * 60f);
-                var c = _ink;
-                c.a = 1f - Mathf.Clamp01((_popupT - 0.55f) / 0.45f);
-                _popup.color = c;
+                _popupT += Time.deltaTime / 1.0f;
+                float pop = 1f + 0.25f * Mathf.Exp(-_popupT * 12f);
+                _popup.localScale = Vector3.one * pop;
+                _popup.anchoredPosition = new Vector2(0f, 50f * (1f - Mathf.Exp(-_popupT * 4f)));
+                // ふわっと出て、しばらく浮かんでから、すっと消える
+                _popupGroup.alpha = Mathf.Clamp01(_popupT / 0.06f) * (1f - Mathf.Clamp01((_popupT - 0.6f) / 0.4f));
             }
 
             // はらぺこの近さ：近いマスほど、はらぺこの色。すぐ後ろまで来たら点滅して知らせる

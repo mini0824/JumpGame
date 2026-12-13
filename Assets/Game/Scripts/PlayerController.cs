@@ -180,6 +180,9 @@ namespace JumpGame
                 case State.Falling:
                     _fallVel.y -= 8f * _height / (_duration * _duration) * dt; // 弧と同じ重力
                     var p = transform.position + _fallVel * dt;
+                    // 落ちている間も、柱（足場の下の箱）の中へは入らない。ぶつかったら壁の外へ出して、少し跳ね返す
+                    KeepOutside(ref p, _next);
+                    KeepOutside(ref p, _on);
                     if (p.y <= _config.groundY)
                     {
                         p.y = _config.groundY;
@@ -259,12 +262,35 @@ namespace JumpGame
             _fallVel.y = -1.5f;
         }
 
+        /// <summary>キャラの体の半分の幅。柱との重なりを調べるときに使う。</summary>
+        float BodyRadius => 0.32f * _config.playerScale;
+
+        void KeepOutside(ref Vector3 pos, Platform p)
+        {
+            if (p == null || pos.y > p.TopCenter.y + 0.05f) return; // 天面より上なら、まだ柱には触れていない
+            var d = pos - p.TopCenter;
+            float hx = p.Size.x * 0.5f + BodyRadius, hz = p.Size.y * 0.5f + BodyRadius;
+            float ox = hx - Mathf.Abs(d.x), oz = hz - Mathf.Abs(d.z); // どれだけ食い込んでいるか
+            if (ox <= 0f || oz <= 0f) return;
+            // 食い込みが浅い方の壁から外へ押し出す。その向きの速さは、少しだけ外向きに跳ね返す
+            if (ox < oz)
+            {
+                pos.x += Mathf.Sign(d.x) * ox;
+                _fallVel.x = Mathf.Sign(d.x) * Mathf.Abs(_fallVel.x) * 0.3f;
+            }
+            else
+            {
+                pos.z += Mathf.Sign(d.z) * oz;
+                _fallVel.z = Mathf.Sign(d.z) * Mathf.Abs(_fallVel.z) * 0.3f;
+            }
+        }
+
         Vector3 EdgePush(Vector3 at, Platform p)
         {
             var d = at - p.TopCenter;
             float ox = Mathf.Abs(d.x) - p.Size.x * 0.5f;
             float oz = Mathf.Abs(d.z) - p.Size.y * 0.5f;
-            const float margin = 0.45f;
+            float margin = 0.45f + BodyRadius;
             if (ox > margin || oz > margin) return Vector3.zero;
             return ox > oz ? new Vector3(Mathf.Sign(d.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(d.z));
         }
