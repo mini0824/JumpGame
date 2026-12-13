@@ -20,6 +20,16 @@
         "8766"
       ],
       "port": 8766
+    },
+    {
+      "name": "web-build",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "Art/Tools/serve_web.mjs",
+        "C:\\Users\\onemi\\Projects\\Unity\\JumpGame\\Builds\\Web",
+        "8767"
+      ],
+      "port": 8767
     }
   ]
 }
