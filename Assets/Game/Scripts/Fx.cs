@@ -17,13 +17,6 @@ namespace JumpGame
             public float Age, Life, Size, Gravity, Drag;
         }
 
-        struct FrameFx
-        {
-            public Transform Root;
-            public float Age, Delay;
-        }
-
-        readonly List<FrameFx> _frames = new List<FrameFx>();
         readonly List<Bit> _live = new List<Bit>();
         readonly Stack<Transform> _pool = new Stack<Transform>();
         MaterialCache _mats;
@@ -57,46 +50,6 @@ namespace JumpGame
             }
         }
 
-        /// <summary>
-        /// 天面の縁と同じ大きさの四角い枠を作り、delay 秒後から、広がりながら上へ昇って細くなり消える。
-        /// 何枚も時間差で出すと、足場から光の枠が次々に立ち昇って見える。
-        /// </summary>
-        public void Frame(Transform platform, Vector2 size, Color color, float delay)
-        {
-            var root = new GameObject("Frame").transform;
-            root.SetParent(platform, false);
-            root.gameObject.SetActive(false);
-            float w = size.x, d = size.y, t = 0.09f, h = 1f;
-            _mats.Box("N", root, new Vector3(0f, 0f, d * 0.5f), new Vector3(w + t, h, t), color, false);
-            _mats.Box("S", root, new Vector3(0f, 0f, -d * 0.5f), new Vector3(w + t, h, t), color, false);
-            _mats.Box("E", root, new Vector3(w * 0.5f, 0f, 0f), new Vector3(t, h, d + t), color, false);
-            _mats.Box("W", root, new Vector3(-w * 0.5f, 0f, 0f), new Vector3(t, h, d + t), color, false);
-            _frames.Add(new FrameFx { Root = root, Delay = delay });
-        }
-
-        void UpdateFrames(float dt)
-        {
-            const float life = 0.55f;
-            for (int i = _frames.Count - 1; i >= 0; i--)
-            {
-                var f = _frames[i];
-                if (f.Root == null) { _frames.RemoveAt(i); continue; } // 足場ごと消えた
-                f.Age += dt;
-                float k = (f.Age - f.Delay) / life;
-                if (k >= 1f) { Destroy(f.Root.gameObject); _frames.RemoveAt(i); continue; }
-                if (k >= 0f)
-                {
-                    f.Root.gameObject.SetActive(true);
-                    float e = 1f - (1f - k) * (1f - k);                   // 最初に勢いよく、だんだんゆっくり
-                    float spread = Mathf.Lerp(1f, 1.3f, e);
-                    float thick = Mathf.Lerp(0.14f, 0f, k);                // 昇りながら薄くなって消える
-                    f.Root.localPosition = new Vector3(0f, Mathf.Lerp(0.05f, 1.7f, e), 0f);
-                    f.Root.localScale = new Vector3(spread, Mathf.Max(0.001f, thick), spread);
-                }
-                _frames[i] = f;
-            }
-        }
-
         void Spawn(Vector3 pos, Vector3 vel, Color color, float size, float life, float gravity, float drag, bool shadow)
         {
             var t = _pool.Count > 0 ? _pool.Pop() : _mats.Box("Bit", transform, Vector3.zero, Vector3.one, color).transform;
@@ -117,7 +70,6 @@ namespace JumpGame
         void Update()
         {
             float dt = Time.deltaTime;
-            UpdateFrames(dt);
             for (int i = _live.Count - 1; i >= 0; i--)
             {
                 var b = _live[i];

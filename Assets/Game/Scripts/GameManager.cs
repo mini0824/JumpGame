@@ -23,6 +23,7 @@ namespace JumpGame
 
         // シーンを読み直しても、選んだ配色は覚えておく
         static int s_paletteIndex;
+        const string BestKey = "best_score";
 
         public Phase CurrentPhase { get; private set; } = Phase.Ready;
         public int Score { get; private set; }
@@ -53,7 +54,11 @@ namespace JumpGame
             _hud = gameObject.AddComponent<Hud>();
             _hud.Init(_palette.eye);
             _hud.SetMessage("HOLD  &  RELEASE");
-            _hud.SetHint(HintText());
+#if UNITY_EDITOR
+            _hud.SetHint(HintText());          // 開発中だけ、配色の切り替えキーを表示
+#else
+            _hud.SetHint("R : retry     Esc : quit");
+#endif
             _fx = new GameObject("Fx").AddComponent<Fx>();
             _fx.Init(_mats);
 
@@ -106,6 +111,7 @@ namespace JumpGame
                 for (int i = 0; i < palettes.Length && i < 9; i++)
                     if (kb[Key.Digit1 + i].wasPressedThisFrame) { s_paletteIndex = i; Restart(); return; }
                 if (kb.rKey.wasPressedThisFrame) { Restart(); return; }
+                if (kb.escapeKey.wasPressedThisFrame) Application.Quit(); // 書き出したPC版を閉じる
             }
 
             if (_player.Current == PlayerController.State.Charging)
@@ -191,12 +197,7 @@ namespace JumpGame
             int lv = Mathf.Min(_perfectStreak - 1, 4); // 0〜4
             var lit = Color.Lerp(p.SideColor, Color.white, 0.12f);
             p.LightUp(_mats.Get(lit), 2.6f);
-            _fx.Burst(at, new[] { lit, _palette.body, _palette.accent }, 8 + 3 * lv, 1f + 0.12f * lv);
-            // 天面の縁から、四角い枠が何枚も次々に昇っていく（連続するほど枚数が増える）
-            var frameColors = new[] { lit, _palette.body, _palette.accent };
-            for (int i = 0; i < 3 + lv; i++)
-                _fx.Frame(p.transform, p.Size, frameColors[i % frameColors.Length], i * 0.07f);
-            _rig.Kick(1.6f + 0.35f * lv);
+            _fx.Burst(at, new[] { lit, _palette.body, _palette.accent }, 8 + 3 * lv, 1f + 0.12f * lv);            _rig.Kick(1.6f + 0.35f * lv);
             float stop = Mathf.Min(config.hitStop + config.hitStopPerStreak * lv, config.hitStopMax);
             StartCoroutine(HitStop(stop));
         }
@@ -219,7 +220,13 @@ namespace JumpGame
             var fallen = _player.transform.position;
             fallen.y = config.topY;
             _rig.SetTarget(_current.TopCenter, fallen);
-            _hud.SetMessage($"SCORE  {Score}\n\nTAP TO RETRY");
+            // 最高記録はPCの中に保存して、次に遊ぶときも覚えておく
+            int best = Mathf.Max(Score, PlayerPrefs.GetInt(BestKey, 0));
+            bool isNewBest = Score > 0 && Score >= best && Score > PlayerPrefs.GetInt(BestKey, 0);
+            PlayerPrefs.SetInt(BestKey, best);
+            PlayerPrefs.Save();
+            _hud.SetMessage(isNewBest ? $"SCORE  {Score}\nNEW BEST!\n\nTAP TO RETRY"
+                                      : $"SCORE  {Score}\nBEST  {best}\n\nTAP TO RETRY");
         }
 
         void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);

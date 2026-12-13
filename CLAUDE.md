@@ -50,4 +50,7 @@
 ## 作業ルール
 - 作業の区切りごとに `docs/ROADMAP.md` を更新する。
 - 見た目に関わる変更は、Game Viewのスクショで確認してからユーザーに見せる。
-- GitのコミットはGitHubアカウント接続後、そのアカウント用の名前・メールをリポジトリ単位で設定してから始める。
+- GitのコミットはGitHubアカウント接続後、そのアカウント用の名前・メールをリポジトリ単位で設定してから始める（設定済み：mini0824＋noreply）。
+- コミットやPRに「Claudeと共同作業」の印（Co-Authored-By など）は入れない（ユーザーの希望）。
+- このプロジェクトのGitHubは2つ目のアカウント mini0824。Claudeのアカウントにつながっている可能性がある1つ目のGitHub（プラグイン等）は使わない。送るのはこのPCのgitだけ。
+- 遊べる版の書き出しは `BuildTools.BuildWindows()`（メニュー JumpGame > Build Windows）。出力は `Builds/`（Git管理外）。
