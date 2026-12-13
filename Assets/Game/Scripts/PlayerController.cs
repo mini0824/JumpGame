@@ -82,14 +82,12 @@ namespace JumpGame
 
         public void Squish(float amount) => _scaleSpring.Velocity += amount;
 
-        /// <summary>足場 on の上で元の姿に戻り、また遊べるようにする。</summary>
-        public void ReviveOn(Platform on, Platform next)
+        /// <summary>足場 on の上に置き直して、また遊べる状態にする（うんちの姿はそのまま）。</summary>
+        public void PlaceOn(Platform on, Platform next)
         {
-            SetPoop(false);
             SetShrink(1f);
             SetVisible(true);
             transform.position = on.TopCenter;
-            _scaleSpring.Velocity = 10f;
             Current = State.Idle;
             SetPlatforms(on, next);
         }

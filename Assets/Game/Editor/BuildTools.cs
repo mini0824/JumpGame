@@ -21,13 +21,41 @@ namespace JumpGame.EditorTools
             PlayerSettings.resizableWindow = true;
             PlayerSettings.defaultIsNativeResolution = false;
             PlayerSettings.runInBackground = true;
-            PlayerSettings.productName = "HOLD & HOP";
+            PlayerSettings.productName = "PUSH & JUMP";
 
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Game/Scenes/Prototype.unity" },
                 locationPathName = WindowsPath,
                 target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None,
+            };
+            var report = BuildPipeline.BuildPlayer(options);
+            var s = report.summary;
+            return $"{s.result} size={s.totalSize / (1024 * 1024)}MB errors={s.totalErrors} time={s.totalTime}";
+        }
+
+        public const string WebPath = "Builds/Web";
+
+        /// <summary>
+        /// ブラウザ版（unityroom 用）。unityroom のヘルプにある設定に合わせる：
+        /// Development Build はオフ、圧縮は Gzip、Decompression Fallback はオフ。
+        /// </summary>
+        [MenuItem("JumpGame/Build Web (unityroom)")]
+        public static string BuildWeb()
+        {
+            PlayerSettings.productName = "PUSH & JUMP";
+            PlayerSettings.defaultWebScreenWidth = 540;
+            PlayerSettings.defaultWebScreenHeight = 960;
+            PlayerSettings.runInBackground = true;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = false;
+
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Game/Scenes/Prototype.unity" },
+                locationPathName = WebPath,
+                target = BuildTarget.WebGL,
                 options = BuildOptions.None,
             };
             var report = BuildPipeline.BuildPlayer(options);

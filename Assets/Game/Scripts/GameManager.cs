@@ -11,8 +11,9 @@ namespace JumpGame
     /// キャラから届く「着地した」「落ちた」、捕食者から届く「着いた」の知らせに応じて進行を決める。
     /// 各係はおたがいを直接知らず、GameManager だけがつなぐ（入れ替え・テストがしやすい）。
     ///
-    /// 流れ：タイトル → 遊ぶ（後ろから捕食者が追ってくる）→ 落ちる／2回目に食べられる → 結果画面
-    /// 1回目に食べられたときは「うんちになって前の足場へ出され、復活する」。
+    /// 流れ：タイトル → 遊ぶ（後ろから捕食者が追ってくる）→ 落ちる／食べられる → 結果画面
+    /// 隠し要素：食べられると、うんちになって前の足場へ出される。終わったように見えるが、
+    /// そのうんちを押すと、うんちのまま遊び続けられる（画面では何も説明しない）。
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -53,13 +54,13 @@ namespace JumpGame
         readonly List<Platform> _path = new List<Platform>();
         int _pIdx;
 
-        bool _chasing, _eating;
+        bool _chasing, _eating, _waking;
+        bool _isPoop; // 隠し要素で、うんちのまま遊んでいる
         float _hopTimer;
-        int _revives;
         float _overTime;
 
         // 結果画面に出す記録
-        int _perfectStreak, _perfects, _bestStreak, _revived;
+        int _perfectStreak, _perfects, _bestStreak;
 
         static readonly Color PoopColor = new Color(0.56f, 0.36f, 0.22f);
 
@@ -74,7 +75,7 @@ namespace JumpGame
             _rig.Init(config, cam);
             _sfx = gameObject.AddComponent<SynthSfx>();
             _hud = gameObject.AddComponent<Hud>();
-            _hud.Init(_palette);
+            _hud.Init(_palette, Predator.Colors.Default(_palette));
             _fx = new GameObject("Fx").AddComponent<Fx>();
             _fx.Init(_mats);
 
@@ -100,26 +101,16 @@ namespace JumpGame
             _player.Fell += OnFell;
 
             _predator = new GameObject("Predator").AddComponent<Predator>();
-            _predator.Init(config, _mats, new Predator.Colors
-            {
-                body = new Color(0.31f, 0.26f, 0.46f),
-                belly = new Color(0.50f, 0.44f, 0.70f),
-                mouth = new Color(0.60f, 0.16f, 0.28f),
-                tongue = _palette.accent,
-                teeth = new Color(1f, 0.98f, 0.94f),
-                pupil = _palette.eye,
-            });
+            _predator.Init(config, _mats, Predator.Colors.Default(_palette));
             _predator.PlaceAt(nest, 0);
             _predator.FaceToward(_current.TopCenter);
             _predator.Arrived += OnPredatorArrived;
-            _revives = config.startRevives;
-            _hud.SetRevives(_revives);
 
             if (s_skipTitle)
             {
                 // もう一度遊ぶときはタイトルを出さず、すぐ遊べるようにする
                 _hud.HideTitle(instant: true);
-                _hud.SetMessage("HOLD  &  RELEASE");
+                _hud.SetMessage("push  →  jump");
                 _rig.SetTarget(_current.TopCenter, _next.TopCenter, snap: true);
             }
             else
@@ -130,6 +121,8 @@ namespace JumpGame
             }
 #if UNITY_EDITOR
             _hud.SetHint(HintText());          // 開発中だけ、配色の切り替えキーを表示
+#elif UNITY_WEBGL
+            _hud.SetHint("");                  // ブラウザ版は Esc で閉じられないので出さない
 #else
             _hud.SetHint("Esc : quit");
 #endif
@@ -238,7 +231,7 @@ namespace JumpGame
             _hud.Popup("RUN!");
             yield return new WaitForSeconds(config.predatorStartDelay * 0.6f);
             _chasing = true;
-            _hopTimer = config.predatorHopInterval; // 起きたらすぐ1歩目を跳ぶ
+            _hopTimer = 0f;
         }
 
         /// <summary>
@@ -278,18 +271,16 @@ namespace JumpGame
             _sfx.Gulp();
             yield return new WaitForSeconds(0.5f);
 
-            if (_revives <= 0)
+            if (_isPoop)
             {
+                // うんちの姿でもう一度食べられたら、今度こそおしまい
                 _predator.Squish(6f);
                 yield return new WaitForSeconds(0.35f);
-                GameOver("GOBBLED UP!");
+                GameOver(eaten: true);
                 yield break;
             }
 
             // ③ お腹がゴロゴロ → 次の足場におしりを向ける
-            _revives--;
-            _revived++;
-            _hud.SetRevives(_revives);
             _predator.Shake(0.5f);
             _sfx.Rumble();
             yield return new WaitForSeconds(0.25f);
@@ -313,26 +304,34 @@ namespace JumpGame
             _player.Squish(-9f);
             _next.Hit(5f);
             _fx.Dust(to, PoopColor, 8);
-            _sfx.Land(0, false);
-            yield return new WaitForSeconds(0.55f);
-
-            // ⑤ ぽんっ！元の姿に戻って復活
-            _fx.Burst(to, new[] { PoopColor, _palette.body, _palette.accent }, 14, 1.1f);
-            _sfx.Pop();
-            _sfx.Revive();
-            _rig.Kick(1.3f);
-            _hud.Popup("REVIVED!");
-            Score += 1;
-            _hud.SetScore(Score);
+            _sfx.Fall(); // 「終わった」と思わせる音
             _perfectStreak = 0;
             AdvanceTo(_next);
-            _player.ReviveOn(_current, _next);
-            _player.SetInputEnabled(true);
-
-            // 捕食者は満腹でひと休み
-            _predator.SetSleeping(true);
+            _player.PlaceOn(_current, _next);
+            _predator.SetSleeping(true); // 満腹でひと休み
             _predator.SetMouth(0f);
             _eating = false;
+
+            // ⑤ 隠し要素：うんちはまだ生きている。しばらくの間に押すと、うんちのまま遊び続けられる。
+            //    「押して」とは出さず、ときどき、ぷるっと震えるだけ。気づいた人だけが続けられる
+            _player.SetInputEnabled(true);
+            float waited = 0f, wobble = 0.6f;
+            while (waited < config.poopWindow && _player.Current == PlayerController.State.Idle)
+            {
+                waited += Time.deltaTime;
+                wobble -= Time.deltaTime;
+                if (wobble <= 0f) { _player.Squish(3.5f); wobble = 0.85f; }
+                yield return null;
+            }
+            if (_player.Current == PlayerController.State.Idle)
+            {
+                _player.SetInputEnabled(false);
+                GameOver(eaten: true);
+                yield break;
+            }
+            _isPoop = true;
+            _sfx.Revive(); // 気づいた人へのごほうびの音（文字では何も出さない）
+            _fx.Burst(_player.transform.position, new[] { PoopColor, _palette.body, _palette.accent }, 8, 0.7f);
             yield return new WaitForSeconds(config.predatorNap);
             if (CurrentPhase == Phase.Playing && !_eating)
             {
@@ -355,13 +354,7 @@ namespace JumpGame
             BeginPlaying();
             _rig.SetCharge(0f);
             _sfx.Jump();
-            if (!_chasing && _predator.Current == Predator.State.Sleeping && _revived == 0 && !_waking)
-            {
-                _waking = true;
-                StartCoroutine(WakePredator());
-            }
         }
-        bool _waking;
 
         void BeginPlaying()
         {
@@ -407,6 +400,14 @@ namespace JumpGame
             _sfx.Land(_perfectStreak, perfect);
             AdvanceTo(p);
             _player.SetPlatforms(_current, _next);
+
+            // 最初の足場から1歩進めたら、はらぺこが目を覚ます
+            // （その場で小さく跳んだだけでは起こさない。始まってすぐ食べられないように）
+            if (!_chasing && !_waking)
+            {
+                _waking = true;
+                StartCoroutine(WakePredator());
+            }
         }
 
         /// <summary>キャラが新しい足場 p に進んだ：次の足場を作り、道とカメラを更新する。</summary>
@@ -450,10 +451,10 @@ namespace JumpGame
             var fallen = _player.transform.position;
             fallen.y = config.topY;
             _rig.SetTarget(_current.TopCenter, fallen);
-            GameOver("FELL OFF!");
+            GameOver(eaten: false);
         }
 
-        void GameOver(string cause)
+        void GameOver(bool eaten)
         {
             CurrentPhase = Phase.Over;
             _chasing = false;
@@ -464,8 +465,9 @@ namespace JumpGame
             int best = Mathf.Max(Score, prev);
             PlayerPrefs.SetInt(BestKey, best);
             PlayerPrefs.Save();
-            string stats = $"PERFECT  {_perfects}\nBEST COMBO  x{_bestStreak}\nPOOP REVIVE  {_revived}";
-            _hud.ShowResult(cause, Score, best, isNewBest, stats);
+            // うんちのまま遊んだ人にだけ、こっそり1行増える
+            string stats = $"PERFECT  {_perfects}      COMBO  x{_bestStreak}" + (_isPoop ? "\nPOOP JUMP!" : "");
+            _hud.ShowResult(eaten, Score, best, isNewBest, stats);
         }
 
         void Restart()

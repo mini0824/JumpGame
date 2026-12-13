@@ -15,6 +15,17 @@ namespace JumpGame
         public struct Colors
         {
             public Color body, belly, mouth, tongue, teeth, pupil;
+
+            /// <summary>いつもの配色。画面表示（食べられたときの結果画面）でも同じ色を使う。</summary>
+            public static Colors Default(WorldPalette pal) => new Colors
+            {
+                body = new Color(0.31f, 0.26f, 0.46f),
+                belly = new Color(0.50f, 0.44f, 0.70f),
+                mouth = new Color(0.60f, 0.16f, 0.28f),
+                tongue = pal.accent,
+                teeth = new Color(1f, 0.98f, 0.94f),
+                pupil = pal.eye,
+            };
         }
 
         public State Current { get; private set; } = State.Sleeping;
