@@ -42,14 +42,29 @@ namespace JumpGame
         [Tooltip("この個数だけ進むと、いちばん難しい設定になる")]
         public int difficultyRampCount = 30;
         [Tooltip("いちばん難しいときの足場の大きさ（最小・最大）")]
-        public float platformSizeMinHard = 0.75f;
-        public float platformSizeMaxHard = 1.1f;
-        [Tooltip("いちばん難しいときの、すき間の最大")]
-        public float gapMaxHard = 5.2f;
+        public float platformSizeMinHard = 0.7f;
+        public float platformSizeMaxHard = 0.95f;
+        [Tooltip("遠い足場のすき間（最小・最大）")]
+        public float gapFarMin = 3.8f;
+        public float gapMaxHard = 5.4f;
+        [Tooltip("最初のこの個数は、大きくて近い足場だけ（遊び始めにすぐ落ちないように）")]
+        public int easyStartCount = 5;
+        [Tooltip("「小さい足場」「遠い足場」がそれぞれ出る確率：はじめ → いちばん難しいとき")]
+        public float hardChanceStart = 0.25f;
+        public float hardChanceEnd = 0.8f;
         [Tooltip("この個数ごとに、大きな「ひと休み」の足場を出す（0で出さない）")]
         public int breatherEvery = 8;
         [Tooltip("ひと休みの足場の大きさ。遠くても大きいので、ほっとできる")]
         public float breatherSize = 2.1f;
+
+        [Header("コイン（端寄りに置いて、欲張るほど危なくする）")]
+        [Tooltip("足場にコインが出る確率")]
+        public float coinChance = 0.33f;
+        public int coinValue = 2;
+        [Tooltip("足場の中心から、半分の大きさのこの割合だけ端へ寄せる（よろける境目と同じくらい）")]
+        public float coinEdge = 0.68f;
+        [Tooltip("着地した点とコインがこの距離より近ければ取れる")]
+        public float coinRadius = 0.24f;
 
         [Header("見た目の手ごたえ")]
         [Tooltip("溜めたときにキャラが潰れる量（0〜1）")]

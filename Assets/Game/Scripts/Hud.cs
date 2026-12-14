@@ -297,6 +297,11 @@ namespace JumpGame
         public void SetDanger(int level) => _dangerLevel = Mathf.Clamp(level, 0, 3);
 
         /// <summary>main = 大きい文字、sub = その下の小さい文字（連続数や点数）。</summary>
+        /// <summary>結果画面の RETRY ボタンの上を押したか。</summary>
+        public bool RetryContains(Vector2 screen) =>
+            _card != null && _card.Root.gameObject.activeInHierarchy &&
+            RectTransformUtility.RectangleContainsScreenPoint(_card.Retry, screen, null);
+
         public void Popup(string main, string sub = "")
         {
             _popMain.Set(main);

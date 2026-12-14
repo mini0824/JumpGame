@@ -54,6 +54,41 @@ namespace JumpGame
             _mark = mats.Box("CenterMark", _visual, new Vector3(0f, 0.012f, 0f), new Vector3(0f, 0.03f, 0f), color, false).transform;
         }
 
+        // ---- コイン（端寄りに浮かんで、くるくる回る）
+        Transform _coin;
+        Vector3 _coinOffset;
+        float _coinT;
+        public static readonly Color CoinColor = new Color(1f, 0.78f, 0.27f);
+        public static readonly Color CoinLight = new Color(1f, 0.93f, 0.66f);
+        public static readonly Color CoinRim = new Color(0.85f, 0.5f, 0.12f);
+
+        public bool HasCoin => _coin != null;
+        public Vector3 CoinPosition => TopCenter + _coinOffset;
+
+        public void AddCoin(MaterialCache mats, Vector3 offset)
+        {
+            if (_visual == null) return;
+            _coinOffset = offset;
+            _coinT = Random.value * 3f;
+            _coin = new GameObject("Coin").transform;
+            _coin.SetParent(_visual, false);
+            _coin.localPosition = offset + Vector3.up * 0.5f;
+            // 四角い金のコイン：濃い縁の板に、明るい面と縦の刻みを重ねる（ブロックの世界に合わせて丸くしない）。
+            // 縁を濃くして、黄色い足場や明るい空の上でも形が読めるようにする。厚みがあるので横向きでも消えない
+            mats.Box("Rim", _coin, Vector3.zero, new Vector3(0.46f, 0.46f, 0.14f), CoinRim);
+            mats.Box("Face", _coin, Vector3.zero, new Vector3(0.32f, 0.32f, 0.17f), CoinColor, false);
+            mats.Box("Mark", _coin, Vector3.zero, new Vector3(0.09f, 0.2f, 0.2f), CoinLight, false);
+        }
+
+        /// <summary>コインを取る（取れたら true）。</summary>
+        public bool TakeCoin()
+        {
+            if (_coin == null) return false;
+            Destroy(_coin.gameObject);
+            _coin = null;
+            return true;
+        }
+
         public void HideCenterMark()
         {
             if (_mark != null) Destroy(_mark.gameObject);
@@ -112,6 +147,17 @@ namespace JumpGame
                 float thick = Mathf.Clamp(1f - s * 0.25f, 0.6f, 1.4f);
                 _top.localScale = new Vector3(_topBase.x * wide, _topBase.y * thick, _topBase.z * wide);
                 _top.localPosition = new Vector3(0f, -_topBase.y * thick * 0.5f, 0f); // 天面の高さは保つ
+            }
+
+            if (_coin != null)
+            {
+                _coinT += dt;
+                // くるくる回すと横向きの瞬間に細い線になって見落とすので、いつもカメラの方を向けて、左右に少し揺らすだけにする
+                var cam = Camera.main;
+                float face = 0f;
+                if (cam != null) { var f = -cam.transform.forward; face = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg; }
+                _coin.rotation = Quaternion.Euler(0f, face + 28f * Mathf.Sin(_coinT * 2.4f), 0f);
+                _coin.localPosition = _coinOffset + Vector3.up * (0.5f + 0.06f * Mathf.Sin(_coinT * 3f));
             }
 
             if (_mark != null)

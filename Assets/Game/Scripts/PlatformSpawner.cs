@@ -41,23 +41,49 @@ namespace JumpGame
             _spawned++;
             var dir = Random.value < 0.5f ? Vector3.forward : Vector3.right;
 
-            // 進むほど足場は小さく、すき間は広くなる。ただし一定の間隔で「ひと休み」の大きな足場を挟む
-            // （ずっと難しいだけだと疲れるので、緊張とゆるみの波をつくる）
-            float d = JumpMath.Difficulty(_spawned, _config.difficultyRampCount);
-            bool breather = _config.breatherEvery > 0 && _spawned % _config.breatherEvery == 0;
-            float sizeMin = Mathf.Lerp(_config.platformSizeMin, _config.platformSizeMinHard, d);
-            float sizeMax = Mathf.Lerp(_config.platformSizeMax, _config.platformSizeMaxHard, d);
-            float gapMax = Mathf.Lerp(_config.gapMax, _config.gapMaxHard, d);
-            float size = breather ? _config.breatherSize : Random.Range(sizeMin, sizeMax);
+            // 難しさのカーブ：
+            //  ・最初の数個は、大きくて近い足場だけ（遊び始めにすぐ落ちて、やめてしまわないように）
+            //  ・そのあとは「小さい足場」「遠い足場」が出る確率を、進むほど上げていく
+            //    （確率なので、後半でもときどき簡単な足場が混ざり、毎回ちがう流れになる）
+            //  ・一定の間隔で「ひと休み」の大きな足場を挟む（緊張とゆるみの波）
+            bool easy = _spawned <= _config.easyStartCount;
+            bool breather = !easy && _config.breatherEvery > 0 && _spawned % _config.breatherEvery == 0;
+            float d = JumpMath.Difficulty(_spawned - _config.easyStartCount, _config.difficultyRampCount);
+            float hardChance = Mathf.Lerp(_config.hardChanceStart, _config.hardChanceEnd, d);
+            float size, gap;
+            if (easy)
+            {
+                size = Random.Range(1.5f, 1.9f);
+                gap = Random.Range(_config.gapMin, _config.gapMin + 1f);
+            }
+            else if (breather)
+            {
+                size = _config.breatherSize;
+                gap = Random.Range(_config.gapMin, _config.gapFarMin);
+            }
+            else
+            {
+                size = Random.value < hardChance
+                    ? Random.Range(_config.platformSizeMinHard, _config.platformSizeMaxHard)
+                    : Random.Range(_config.platformSizeMin, _config.platformSizeMax);
+                gap = Random.value < hardChance
+                    ? Random.Range(_config.gapFarMin, _config.gapMaxHard)
+                    : Random.Range(_config.gapMin, _config.gapMax);
+            }
             var sz = new Vector2(size, size);
             // 中心どうしの距離 = 前の足場の半分 + すき間 + 新しい足場の半分
             float halfFrom = dir == Vector3.right ? from.Size.x * 0.5f : from.Size.y * 0.5f;
-            // ひと休みの足場は大きいぶん、すき間は今のいちばん遠い距離の半分まで（遠くても乗りやすい）
-            float gap = Random.Range(_config.gapMin, breather ? (_config.gapMin + gapMax) * 0.5f : gapMax);
             var pos = from.TopCenter + dir * (halfFrom + gap + size * 0.5f);
             pos.y = _config.topY;
             var p = Create(pos, sz);
             p.PlayAppear();
+            // コインは真ん中を外して、跳ぶ向きの手前か奥の端寄りに置く（跳ぶ距離だけで狙えるように）。
+            // 端は「よろけ」の境目なので、欲張るほど、はらぺこに追いつかれやすくなる
+            if (!easy && !breather && Random.value < _config.coinChance)
+            {
+                float edge = Mathf.Min(p.Size.x, p.Size.y) * 0.5f * _config.coinEdge;
+                p.AddCoin(_mats, dir * (Random.value < 0.5f ? edge : -edge));
+            }
 
             while (_alive.Count > _config.keepPlatforms)
             {

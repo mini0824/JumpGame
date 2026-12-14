@@ -119,9 +119,9 @@
     <div class="box"><b>イベントでつなぐ</b><p>足場・キャラ・カメラ・音・画面はおたがいを知らない。進行役だけがつなぐ。</p><div class="file">GameManager.cs</div></div>
     <div class="box"><b>ばねの式で手ごたえ</b><p>沈む・弾む・揺れるを、1つの小さなばねの計算で動かす。</p><div class="file">Spring.cs ／ Platform.cs</div></div>
     <div class="box"><b>演出を順番どおりに</b><p>食べる → うんちが飛ぶ → 結果画面、をコルーチンで上から順に書く。</p><div class="file">GameManager.EatSequence</div></div>
-    <div class="box"><b>素材ファイルなし</b><p>効果音は波形の計算で、文字はマスの並びから作る。</p><div class="file">SynthSfx.cs ／ BlockText.cs</div></div>
+    <div class="box"><b>難しさは確率で</b><p>最初の5マスはやさしく、そのあと小さい・遠い足場の出る確率を上げる。2万回の試算で調整。</p><div class="file">PlatformSpawner.cs</div></div>
   </div>
-  <p class="note" style="margin-top:8mm;font-size:11pt">ほかに：自動テスト 9件、シーンをコードで組み立て直す仕組み、数値は ScriptableObject で調整。</p>
+  <p class="note" style="margin-top:8mm;font-size:11pt">ほかに：ブラウザ版のスコアランキング（送信用のキーは公開ソースにも Windows 版にも入れない）、効果音と文字も素材ファイルなしで生成、自動テスト 9件、数値は ScriptableObject で調整。</p>
   <div class="no">5</div>
 </section>
 
@@ -142,7 +142,7 @@
       </div>
       <div class="box">
         <p style="margin-bottom:1mm"><b>次にやること</b></p>
-        <p>・スコアランキング</p>
+        <p>・集めたコインでキャラクターを解放</p>
         <p>・ピクニックの世界のモデルに差し替え</p>
         <p>・はらぺこの種類を増やす</p>
       </div>

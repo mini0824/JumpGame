@@ -138,6 +138,48 @@ namespace JumpGame
             mats.Box("Tip", r, new Vector3(0.06f, 0.82f, 0.02f), new Vector3(0.18f, 0.14f, 0.18f), light);
             mats.Box("EyeL", r, new Vector3(-0.14f, 0.44f, 0.315f), new Vector3(0.09f, 0.13f, 0.02f), pal.eye, false);
             mats.Box("EyeR", r, new Vector3(0.14f, 0.44f, 0.315f), new Vector3(0.09f, 0.13f, 0.02f), pal.eye, false);
+            // 結果画面で「ピカッ」と光らせるために、目以外の部品と元の色を覚えておく。
+            // 光る色は白ではなく明るい金色（足場の天面が白いので、白だと天面に溶けて消えて見える）
+            var list = new System.Collections.Generic.List<MeshRenderer>();
+            foreach (var mr in r.GetComponentsInChildren<MeshRenderer>(true))
+                if (!mr.name.StartsWith("Eye")) list.Add(mr);
+            _poopParts = list.ToArray();
+            _poopMats = new Material[_poopParts.Length];
+            for (int i = 0; i < _poopParts.Length; i++) _poopMats[i] = _poopParts[i].sharedMaterial;
+            _flashMat = mats.Get(new Color(1f, 0.8f, 0.36f));
+        }
+
+        MeshRenderer[] _poopParts;
+        Material[] _poopMats;
+        Material _flashMat;
+        float _beckonT;
+
+        /// <summary>
+        /// 結果画面の下のうんちが「触って」と誘う動き：ぴょこっと跳ねて、金色にピカッと2回光る。
+        /// 文字では何も言わないので、動きだけで目を引く。結果画面の間、毎フレーム呼ぶ。
+        /// 跳びはじめたフレームで true を返す（呼ぶ側がキラキラの粒を出す）。
+        /// </summary>
+        public bool PoopBeckon(float dt)
+        {
+            const float cycle = 1.25f, hop = 0.42f;
+            float prev = _beckonT % cycle;
+            _beckonT += dt;
+            float t = _beckonT % cycle;
+            bool launched = t < prev;
+            if (launched) Squish(3f);                      // 跳ぶ前に、ぐっと縮む
+            if (prev < hop && t >= hop) Squish(5f);         // 着地で、ぷるん
+            float h = t < hop ? Mathf.Sin(t / hop * Mathf.PI) * 0.8f : 0f;
+            _poopRoot.localPosition = new Vector3(0f, h, 0f);
+            bool flash = (t > 0.05f && t < 0.13f) || (t > 0.2f && t < 0.28f);
+            for (int i = 0; i < _poopParts.Length; i++) _poopParts[i].sharedMaterial = flash ? _flashMat : _poopMats[i];
+            return launched;
+        }
+
+        public void PoopBeckonStop()
+        {
+            _beckonT = 0f;
+            _poopRoot.localPosition = Vector3.zero;
+            for (int i = 0; i < _poopParts.Length; i++) _poopParts[i].sharedMaterial = _poopMats[i];
         }
 
         /// <summary>

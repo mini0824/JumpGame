@@ -30,6 +30,10 @@ namespace JumpGame
         static int s_paletteIndex;
         static bool s_skipTitle;
         const string BestKey = "best_score";
+        const string CoinKey = "coins_total";
+        int _coins, _coinsSaved;
+        // 結果画面は1回のプレイで何度か出ることがある（うんちで続けたとき）ので、まだ貯めていない分だけ足す
+        int _coinsBanked() { int n = _coins - _coinsSaved; _coinsSaved = _coins; return n; }
         /// <summary>撮影・確認用：ゲーム全体の速さ（ふだんは1）。一瞬止める演出の後は、この速さに戻す。</summary>
         public static float BaseTimeScale = 1f;
 
@@ -244,17 +248,23 @@ namespace JumpGame
                 bool tapped = pointerTap || (kb != null && kb.spaceKey.wasPressedThisFrame);
                 if (_poopChance)
                 {
-                    // 隠し要素：結果画面の下で、うんちがときどき、ぷるっと震える（文字では何も言わない）。
-                    // うんちを触った人だけが、うんちのまま続きを遊べる
-                    _wobbleT -= Time.deltaTime;
-                    if (_wobbleT <= 0f) { _player.Squish(3.5f); _wobbleT = 0.9f; }
+                    // 隠し要素：結果画面の下で、うんちがぴょこっと跳ねて白く光る（文字では何も言わない）。
+                    // うんちを触った人だけが、うんちのまま続きを遊べる。
+                    // このときは RETRY ボタンを押したときだけやり直す（ほかの場所を押しても始まらないので、うんちに目が行く）
+                    if (_player.PoopBeckon(Time.deltaTime))
+                        _fx.Burst(_player.transform.position + Vector3.up * 0.5f,
+                            new[] { Color.white, Platform.CoinLight, Platform.CoinColor }, 7, 0.55f);
                     if (pointerTap && _overTime > 0.4f && TouchesPoop(Pointer.current.position.ReadValue()))
                     {
+                        _player.PoopBeckonStop();
                         StartCoroutine(ContinueAsPoop());
                         return;
                     }
+                    bool retry = (kb != null && kb.spaceKey.wasPressedThisFrame) ||
+                                 (pointerTap && _hud.RetryContains(Pointer.current.position.ReadValue()));
+                    if (_overTime > 1.0f && retry) Restart();
                 }
-                if (_overTime > 1.0f && tapped) Restart();
+                else if (_overTime > 1.0f && tapped) Restart();
             }
         }
 
@@ -503,6 +513,7 @@ namespace JumpGame
                 return;
             }
 
+            string popMain = null, popSub = "";
             // 普通の着地は1点。「ぴったり」は連続するほど 2, 4, 6… と増える
             // （※この増え方は跳一跳と同じなので、グルーヴを入れるときに独自の形に変える予定）
             if (perfect)
@@ -512,7 +523,8 @@ namespace JumpGame
                 _bestStreak = Mathf.Max(_bestStreak, _perfectStreak);
                 int gain = 2 * _perfectStreak;
                 Score += gain;
-                _hud.Popup("PERFECT", _perfectStreak > 1 ? $"X{_perfectStreak}  +{gain}" : $"+{gain}");
+                popMain = "PERFECT";
+                popSub = _perfectStreak > 1 ? $"X{_perfectStreak}  +{gain}" : $"+{gain}";
                 PlayPerfect(p, at);
                 if (_chasing) _hopTimer -= config.perfectPushBack; // ぴったりは、はらぺこを少し引き離せる
             }
@@ -532,6 +544,19 @@ namespace JumpGame
                 // 普通の着地でも天面に淡く色がつく（乗った足跡が道に残る）
                 p.LightUp(_mats.Get(Color.Lerp(p.SideColor, Color.white, 0.55f)), 1.2f);
             }
+            // 端寄りのコイン：着地した点が近ければ取れる（取りに行くほど端に寄るので、よろけやすい）
+            var cpos = p.CoinPosition;
+            if (p.HasCoin && Vector2.Distance(new Vector2(at.x, at.z), new Vector2(cpos.x, cpos.z)) < config.coinRadius)
+            {
+                p.TakeCoin();
+                _coins++;
+                Score += config.coinValue;
+                _fx.Burst(cpos + Vector3.up * 0.45f, new[] { Platform.CoinColor, Platform.CoinLight, Color.white }, 10, 0.9f);
+                _sfx.Pop();
+                if (popMain == null) { popMain = "COIN"; popSub = $"+{config.coinValue}"; }
+                else popSub += $"  COIN +{config.coinValue}";
+            }
+            if (popMain != null) _hud.Popup(popMain, popSub);
             _hud.SetScore(Score);
             _sfx.Land(_perfectStreak, perfect);
             p.HideCenterMark();
@@ -610,7 +635,11 @@ namespace JumpGame
             PlayerPrefs.SetInt(BestKey, best);
             PlayerPrefs.Save();
             // うんちのまま遊んだ人にだけ、こっそり1行増える
-            string stats = $"PERFECT {_perfects}   COMBO X{_bestStreak}" + (_isPoop ? "\nPOOP JUMP!" : "");
+            string line2 = (_coins > 0 ? $"COIN {_coins}" : "") + (_coins > 0 && _isPoop ? "   " : "") + (_isPoop ? "POOP JUMP!" : "");
+            string stats = $"PERFECT {_perfects}   COMBO X{_bestStreak}" + (line2.Length > 0 ? "\n" + line2 : "");
+            // 集めたコインは貯めておく（あとでキャラクターを増やすときに使う予定）
+            PlayerPrefs.SetInt(CoinKey, PlayerPrefs.GetInt(CoinKey, 0) + _coinsBanked());
+            PlayerPrefs.Save();
             _hud.ShowResult(end, Score, best, isNewBest, stats, poopChance, _skyNow.ground, _isPoop);
             // unityroom のランキング（ブラウザ版だけ）。うんちを使う前のスコアはボード1、うんちで続けた最終スコアはボード2へ
             Ranking.Send(_isPoop ? Ranking.PoopBoard : Ranking.MainBoard, Score);
@@ -630,7 +659,7 @@ namespace JumpGame
         bool TouchesPoop(Vector2 screen)
         {
             var sp = cam.WorldToScreenPoint(_player.transform.position + Vector3.up * 0.3f);
-            return sp.z > 0f && Vector2.Distance(new Vector2(sp.x, sp.y), screen) < Screen.height * 0.08f;
+            return sp.z > 0f && Vector2.Distance(new Vector2(sp.x, sp.y), screen) < Screen.height * 0.12f;
         }
 
         void Restart()

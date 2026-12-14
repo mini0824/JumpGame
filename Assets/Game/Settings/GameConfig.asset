@@ -22,7 +22,7 @@ MonoBehaviour:
   platformSizeMin: 1
   platformSizeMax: 1.6
   gapMin: 1.6
-  gapMax: 4
+  gapMax: 3.8
   perfectRadius: 0.25
   topY: 0
   groundY: -6
