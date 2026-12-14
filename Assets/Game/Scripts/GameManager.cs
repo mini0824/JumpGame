@@ -151,7 +151,7 @@ namespace JumpGame
             }
             else
             {
-                _hud.ShowTitle(PlayerPrefs.GetInt(BestKey, 0));
+                _hud.ShowTitle(PlayerPrefs.GetInt(BestKey, 0), PlayerPrefs.GetInt(CoinKey, 0));
                 // タイトルでは、寝ている捕食者・キャラ・次の足場がみんな見えるように
                 _rig.SetTarget(Vector3.Lerp(nest.TopCenter, _current.TopCenter, 0.75f), _next.TopCenter, snap: true);
             }

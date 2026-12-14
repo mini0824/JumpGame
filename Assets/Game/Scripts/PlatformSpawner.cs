@@ -33,6 +33,21 @@ namespace JumpGame
         }
 
         /// <summary>好きな場所に足場を1つ置く（捕食者の寝床など）。</summary>
+        /// <summary>
+        /// 足場の大きさは段階で解禁する。序盤は距離で難しくし、小さい足場は後半から。
+        /// n = やさしい区間のあとに出した数。
+        /// </summary>
+        float PickSize(int n)
+        {
+            var c = _config;
+            if (n >= c.sizeTinyFrom && Random.value < Mathf.Lerp(0.08f, c.tinyChanceMax, JumpMath.Difficulty(n - c.sizeTinyFrom, 30)))
+                return Random.Range(c.platformSizeMinTiny, c.platformSizeMaxTiny);
+            if (n >= c.sizeHardFrom && Random.value < Mathf.Lerp(0.2f, 0.6f, JumpMath.Difficulty(n - c.sizeHardFrom, 30)))
+                return Random.Range(c.platformSizeMinHard, c.platformSizeMaxHard);
+            if (n < c.sizeSmallFrom) return Random.Range(1.2f, 1.7f);
+            return Random.Range(c.platformSizeMin, c.platformSizeMax);
+        }
+
         public Platform SpawnAt(Vector3 topCenter, Vector2 size) => Create(topCenter, size);
 
         /// <summary>from の次の足場を作る。</summary>
@@ -63,10 +78,10 @@ namespace JumpGame
             }
             else
             {
-                size = Random.value < hardChance
-                    ? Random.Range(_config.platformSizeMinHard, _config.platformSizeMaxHard)
-                    : Random.Range(_config.platformSizeMin, _config.platformSizeMax);
-                gap = Random.value < hardChance
+                size = PickSize(_spawned - _config.easyStartCount);
+                // 小さい足場は遠くに置かない（小さい＋遠いの重ねがけは理不尽になりやすい）
+                bool small = size < _config.platformSizeMin;
+                gap = !small && Random.value < hardChance
                     ? Random.Range(_config.gapFarMin, _config.gapMaxHard)
                     : Random.Range(_config.gapMin, _config.gapMax);
             }

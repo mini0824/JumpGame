@@ -334,13 +334,13 @@ namespace JumpGame
 
         // ---------------------------------------------------------------- 外から呼ぶ
 
-        public void ShowTitle(int best)
+        public void ShowTitle(int best, int coins)
         {
             _title.gameObject.SetActive(true);
             _titleAlpha = 1f;
             _titleAnimT = 0f;
             _title.alpha = 1f;
-            _titleBest.text = best > 0 ? $"BEST  {best}" : "";
+            _titleBest.text = (best > 0 ? $"BEST  {best}" : "") + (coins > 0 ? $"      COIN  {coins}" : "");
         }
 
         /// <summary>タイトルを消して、遊ぶ画面の表示を出す。</summary>

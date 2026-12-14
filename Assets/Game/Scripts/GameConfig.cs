@@ -44,6 +44,14 @@ namespace JumpGame
         [Tooltip("いちばん難しいときの足場の大きさ（最小・最大）")]
         public float platformSizeMinHard = 0.7f;
         public float platformSizeMaxHard = 0.95f;
+        [Tooltip("大きさの解禁：この数（やさしい区間のあと）から普通サイズ、小さい足場、極小の足場が出始める")]
+        public int sizeSmallFrom = 12;
+        public int sizeHardFrom = 30;
+        public int sizeTinyFrom = 55;
+        [Tooltip("極小の足場の大きさと、出る確率の上限")]
+        public float platformSizeMinTiny = 0.55f;
+        public float platformSizeMaxTiny = 0.68f;
+        public float tinyChanceMax = 0.25f;
         [Tooltip("遠い足場のすき間（最小・最大）")]
         public float gapFarMin = 3.8f;
         public float gapMaxHard = 5.4f;

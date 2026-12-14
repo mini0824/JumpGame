@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>作品一覧</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  :root { --ink: #262033; --sub: #6B6478; --paper: #FBF8F3; --line: #E6DFD3; --lav: #DCCFFA; --lav-d: #7C63C9; --coral: #F0645A; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); }
+  .page { position: relative; width: 210mm; height: 297mm; background: var(--paper); padding: 16mm 17mm 14mm; overflow: hidden; }
+  .head { border-bottom: 0.4mm solid var(--ink); padding-bottom: 5mm; margin-bottom: 8mm; }
+  .head h1 { font-size: 24pt; letter-spacing: .08em; }
+  .head h1 span { font-size: 11pt; font-weight: 400; color: var(--sub); margin-left: 4mm; letter-spacing: 0; }
+  .head p { font-size: 10.5pt; line-height: 1.7; margin-top: 2mm; }
+  .head .job { display: inline-block; background: var(--ink); color: #fff; font-size: 9.5pt; font-weight: 700; padding: .6mm 2.5mm; border-radius: 1mm; margin-right: 2mm; }
+  .work { background: #fff; border: 0.3mm solid var(--line); border-radius: 2.5mm; padding: 6.5mm 7mm; margin-bottom: 7mm; }
+  .no { font-size: 9.5pt; font-weight: 700; color: var(--lav-d); letter-spacing: .12em; }
+  h2 { font-size: 19pt; margin: 1mm 0 1.5mm; }
+  h2 small { font-size: 10.5pt; font-weight: 400; color: var(--sub); margin-left: 2.5mm; }
+  .what { font-size: 10.5pt; color: var(--sub); margin-bottom: 4mm; }
+  .row { display: flex; gap: 6mm; }
+  .shot { flex: 0 0 38mm; }
+  .shot img { width: 38mm; display: block; border-radius: 1.5mm; border: 0.3mm solid var(--line); }
+  .body { flex: 1; min-width: 0; }
+  h3 { font-size: 10pt; color: var(--lav-d); margin: 0 0 1mm; letter-spacing: .05em; }
+  p, li { font-size: 10.5pt; line-height: 1.65; }
+  ul { list-style: none; margin-bottom: 3.5mm; }
+  li { padding-left: 3.5mm; text-indent: -3.5mm; }
+  li::before { content: "・"; }
+  .accent { color: var(--coral); font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1mm; }
+  td { font-size: 10pt; line-height: 1.5; padding: 1.2mm 0; border-top: 0.3mm solid var(--line); vertical-align: top; }
+  td.f { font-family: Consolas, monospace; font-size: 9.5pt; width: 62mm; color: var(--ink); }
+  .url { font-family: Consolas, monospace; font-size: 11pt; font-weight: 700; color: var(--ink); }
+  .note { font-size: 8.5pt; color: var(--sub); margin-top: 1mm; }
+</style>
+</head>
+<body>
+<section class="page">
+  <div class="head">
+    <h1>作品一覧<span>Works</span></h1>
+    <p><span class="job">応募職種</span>デジタルゲームプログラマ</p>
+    <p style="font-size:13pt;font-weight:700;margin-top:3mm">梁 美如<span style="font-size:10.5pt;font-weight:400;color:var(--sub);margin-left:4mm">工学院大学 情報学部 コンピュータ科学科</span></p>
+  </div>
+
+  <div class="work">
+    <div class="no">WORK 1 ／ メイン作品</div>
+    <h2>JUUUMP!<small>ジャーンプ ／ Unity 6.3（C#）・個人制作</small></h2>
+    <p class="what">長押しで力を溜めて跳び、追ってくる「はらぺこ」から逃げ続ける 3D カジュアルゲーム。</p>
+    <div class="row">
+      <div class="shot"><img src="img/s_title.png"></div>
+      <div class="body">
+        <h3>遊び方</h3>
+        <ul>
+          <li><b>Game</b> フォルダの <b>JumpGame.exe</b> をダブルクリック<br><span class="note">警告が出たら「詳細情報」→「実行」。インストール不要</span></li>
+          <li>マウスを長押しで溜めて、離すとジャンプ</li>
+        </ul>
+        <h3>見どころ</h3>
+        <ul>
+          <li>押す・離す・着地の一瞬に、沈む・弾む・音が返ってくる手ざわり</li>
+          <li><span class="accent">食べられても、うんちになってまだ跳べる</span>隠し要素</li>
+        </ul>
+        <h3>zip の中身（JumpGame_Portfolio フォルダ）</h3>
+        <table>
+          <tr><td class="f">Portfolio.pdf</td><td>作品紹介（6ページ）</td></tr>
+          <tr><td class="f">Game\JumpGame.exe</td><td>遊べる Windows 版</td></tr>
+          <tr><td class="f">SourceCode\</td><td>ソースコード（C#）</td></tr>
+        </table>
+        <p class="note">ブラウザでも遊べます：https://unityroom.com/games/juuump</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="work">
+    <div class="no">WORK 2</div>
+    <h2>ポートフォリオサイト<small>React ／ Next.js ／ TypeScript</small></h2>
+    <p class="url">https://portfolio.onemijyo.workers.dev/</p>
+    <p style="font-size:10pt;margin-top:1mm">リポジトリ：<span style="font-family:Consolas,monospace">https://github.com/mini0824/portfolio</span></p>
+    <p class="what" style="margin-top:1mm">自分の経歴を紹介する個人サイト。</p>
+    <ul>
+      <li>経歴を RPG のステータス画面に見立てた、8bit 風のデザイン</li>
+      <li>日本語・英語・中国語の 3 言語に対応</li>
+      <li>白い羽を押すと音が鳴り、続けて押すと「きらきら星」になるなど、触って楽しい仕掛けと BGM・効果音</li>
+    </ul>
+  </div>
+  <p style="position:absolute;left:17mm;bottom:12mm;font-size:10.5pt">GitHub：<span style="font-family:Consolas,monospace;font-weight:700">https://github.com/mini0824</span></p>
+</section>
+</body>
+</html>
