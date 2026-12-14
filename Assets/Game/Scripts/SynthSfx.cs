@@ -16,6 +16,7 @@ namespace JumpGame
         AudioSource _oneShot, _chargeLoop;
         AudioClip _jump, _fall, _thud, _press;
         AudioClip _chomp, _gulp, _rumble, _poop, _revive, _stomp, _pop;
+        AudioClip _coin, _sparkle, _munch;
         // 復活のときの、上がっていく4音（ド・ミ・ソ・高いド）
         static readonly float[] Arp = { 523.25f, 659.25f, 783.99f, 1046.5f };
         AudioClip[] _notes;
@@ -34,7 +35,17 @@ namespace JumpGame
             _fall = MakeAwww();
             _press = Make("press", 0.09f, t => Mathf.Lerp(150f, 90f, t / 0.09f), Wave.Sine, t => 1f - t / 0.09f);
             _thud = Make("thud", 0.12f, t => Mathf.Lerp(160f, 70f, t / 0.12f), Wave.Sine, t => 1f - t / 0.12f);
-            _chomp = Make("chomp", 0.16f, t => Mathf.Lerp(260f, 80f, t / 0.16f), Wave.Square, t => Mathf.Exp(-t * 22f));
+            // 食べられる「ばくっ」：低いドンに、カリッとした雑音を重ねる
+            _chomp = Mix("chomp",
+                Make("chompBody", 0.22f, t => Mathf.Lerp(150f, 45f, t / 0.22f), Wave.Sine, t => Mathf.Exp(-t * 14f)),
+                Crunch("chompBite", new[] { 0f }, new[] { 0.07f }, 0.5f, 1f));
+            // 「もぐもぐ」：こもった雑音のかたまりを3つ
+            _munch = Crunch("munch", new[] { 0f, 0.13f, 0.27f }, new[] { 0.08f, 0.07f, 0.09f }, 0.08f, 0.9f);
+            // コイン：きらっと上がる3音（ミ・ソ#・シ）。鐘のように少し倍音を混ぜる
+            _coin = Make("coin", 0.32f, t => t < 0.045f ? 1318.5f : t < 0.09f ? 1661.2f : 1975.5f, Wave.Pluck,
+                         t => (t < 0.09f ? 0.8f : 1f) * Mathf.Exp(-Mathf.Max(0f, t - 0.09f) * 9f));
+            // 結果画面のうんちが光るとき：小さく高い「きらっ」
+            _sparkle = Make("sparkle", 0.25f, t => Mathf.Lerp(2637f, 3520f, Mathf.Min(1f, t / 0.05f)), Wave.Sine, t => Mathf.Exp(-t * 16f));
             _gulp = Make("gulp", 0.2f, t => Mathf.Lerp(420f, 140f, t / 0.2f), Wave.Sine, t => Mathf.Sin(Mathf.PI * t / 0.2f));
             _rumble = Make("rumble", 0.55f, t => 92f + 18f * Mathf.Sin(t * 2f * Mathf.PI * 9f), Wave.Triangle, t => 0.8f * (1f - t / 0.55f));
             _poop = MakeBuriburi();
@@ -64,6 +75,9 @@ namespace JumpGame
         public void Rumble() => _oneShot.PlayOneShot(_rumble, 0.45f);
         public void Poop() => _oneShot.PlayOneShot(_poop, 0.5f);
         public void Pop() => _oneShot.PlayOneShot(_pop, 0.35f);
+        public void Coin() => _oneShot.PlayOneShot(_coin, 0.32f);
+        public void Sparkle() => _oneShot.PlayOneShot(_sparkle, 0.14f);
+        public void Munch() => _oneShot.PlayOneShot(_munch, 0.45f);
         public void Revive() => _oneShot.PlayOneShot(_revive, 0.4f);
         /// <summary>捕食者の着地音。近いほど大きく鳴らす（見えなくても迫ってくるのがわかる）。</summary>
         public void Stomp(float volume) => _oneShot.PlayOneShot(_stomp, volume);
@@ -78,6 +92,43 @@ namespace JumpGame
         }
 
         enum Wave { Sine, Triangle, Square, Pluck }
+
+        /// <summary>雑音の短いかたまり。lp が小さいほどこもった音（口の中）、大きいほど「カリッ」と硬い音。</summary>
+        static AudioClip Crunch(string name, float[] starts, float[] lens, float lp, float gain)
+        {
+            float total = starts[starts.Length - 1] + lens[lens.Length - 1] + 0.02f;
+            int n = Mathf.CeilToInt(total * Rate);
+            var data = new float[n];
+            var rng = new System.Random(name.Length * 31);
+            for (int k = 0; k < starts.Length; k++)
+            {
+                float y = 0f;
+                int s0 = (int)(starts[k] * Rate), len = (int)(lens[k] * Rate);
+                for (int s = 0; s < len && s0 + s < n; s++)
+                {
+                    float t = s / (float)Rate;
+                    y += (((float)rng.NextDouble() * 2f - 1f) - y) * lp;
+                    float a = Mathf.Min(1f, t / 0.004f) * Mathf.Exp(-t * 40f);
+                    data[s0 + s] += y * a * gain * (lp < 0.2f ? 3f : 1f);
+                }
+            }
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>2つの音を重ねて1つにする。</summary>
+        static AudioClip Mix(string name, AudioClip a, AudioClip b)
+        {
+            int n = Mathf.Max(a.samples, b.samples);
+            var da = new float[a.samples]; a.GetData(da, 0);
+            var db = new float[b.samples]; b.GetData(db, 0);
+            var data = new float[n];
+            for (int i = 0; i < n; i++) data[i] = (i < da.Length ? da[i] : 0f) * 0.8f + (i < db.Length ? db[i] : 0f) * 0.5f;
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
 
         /// <summary>
         /// 落ちたときの「あらら…」：半音ずつ下がる4音。最後の音は長くのばして、ゆらゆら揺らす。

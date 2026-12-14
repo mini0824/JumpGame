@@ -237,7 +237,7 @@ namespace JumpGame
                 _rig.SetCharge(_player.Charge01);
             }
 
-            if (CurrentPhase == Phase.Playing) UpdateChase();
+            if (CurrentPhase == Phase.Playing) { UpdateChase(); UpdateCoinMagnet(); }
             UpdateSky();
 
             // 終了後、少し待ってからタップでやり直し（落ちた瞬間の連打で即リトライしないように）
@@ -248,12 +248,15 @@ namespace JumpGame
                 bool tapped = pointerTap || (kb != null && kb.spaceKey.wasPressedThisFrame);
                 if (_poopChance)
                 {
-                    // 隠し要素：結果画面の下で、うんちがぴょこっと跳ねて白く光る（文字では何も言わない）。
+                    // 隠し要素：結果画面の下で、うんちがぴょこっと跳ねて金色に光り、小さく「きらっ」と鳴る（文字では何も言わない）。
                     // うんちを触った人だけが、うんちのまま続きを遊べる。
                     // このときは RETRY ボタンを押したときだけやり直す（ほかの場所を押しても始まらないので、うんちに目が行く）
                     if (_player.PoopBeckon(Time.deltaTime))
+                    {
+                        _sfx.Sparkle();
                         _fx.Burst(_player.transform.position + Vector3.up * 0.5f,
                             new[] { Color.white, Platform.CoinLight, Platform.CoinColor }, 7, 0.55f);
+                    }
                     if (pointerTap && _overTime > 0.4f && TouchesPoop(Pointer.current.position.ReadValue()))
                     {
                         _player.PoopBeckonStop();
@@ -305,6 +308,39 @@ namespace JumpGame
             _hopTimer = 0f;
             // うんちの姿のときは、うんちの真上をめがけて跳ぶ（踏みつぶすため）
             _predator.HopTo(target, ti, _isPoop && ti == _pIdx ? _player.transform.position : (Vector3?)null);
+        }
+
+        /// <summary>コインを取る：点数・数・光の粒・音。着地で取ったときと、吸い寄せて取ったときの共通部分。</summary>
+        void TakeCoin(Platform p)
+        {
+            var cpos = p.CoinPosition;
+            p.TakeCoin();
+            _coins++;
+            Score += config.coinValue;
+            _fx.Burst(cpos + Vector3.up * 0.45f, new[] { Platform.CoinColor, Platform.CoinLight, Color.white }, 10, 0.9f);
+            _sfx.Coin();
+        }
+
+        /// <summary>
+        /// コインの吸い寄せ：コインのある足場に立っていると、コインが少しずつ寄ってきて、触れたら取れる。
+        /// 待てば取れるが、待つほど「迷っている」扱いになって、はらぺこが走ってくる。取るか、先へ跳ぶかを選ばせる。
+        /// </summary>
+        float _magnetT;
+        void UpdateCoinMagnet()
+        {
+            if (_current == null || !_current.HasCoin || !PlayerIsCatchable()) { _magnetT = 0f; return; }
+            _magnetT += Time.deltaTime;
+            if (_magnetT < config.coinMagnetDelay) return;
+            var at = _player.transform.position;
+            float speed = config.coinMagnetSpeed * (1f + (_magnetT - config.coinMagnetDelay) * 1.5f);
+            _current.PullCoin(at, speed * Time.deltaTime);
+            var c = _current.CoinPosition;
+            if (Vector2.Distance(new Vector2(at.x, at.z), new Vector2(c.x, c.z)) < config.coinRadius)
+            {
+                TakeCoin(_current);
+                _hud.Popup("COIN", $"+{config.coinValue}");
+                _hud.SetScore(Score);
+            }
         }
 
         bool PlayerIsCatchable() =>
@@ -367,6 +403,7 @@ namespace JumpGame
             _fx.Burst(_predator.MouthPoint, new[] { _palette.body, _palette.accent }, 7, 0.7f);
             yield return new WaitForSeconds(0.15f);
             _predator.Chew(0.75f);
+            _sfx.Munch();
             yield return new WaitForSeconds(0.3f);
             _sfx.Gulp();
             yield return new WaitForSeconds(0.5f);
@@ -550,11 +587,7 @@ namespace JumpGame
             // 端寄りのコイン：着地した点が近ければ取れる（取りに行くほど端に寄るので、よろけやすい）
             if (coinHit)
             {
-                p.TakeCoin();
-                _coins++;
-                Score += config.coinValue;
-                _fx.Burst(cpos + Vector3.up * 0.45f, new[] { Platform.CoinColor, Platform.CoinLight, Color.white }, 10, 0.9f);
-                _sfx.Pop();
+                TakeCoin(p);
                 if (popMain == null) { popMain = "COIN"; popSub = $"+{config.coinValue}"; }
                 else popSub += $"  COIN +{config.coinValue}";
             }

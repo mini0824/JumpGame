@@ -81,6 +81,15 @@ namespace JumpGame
         }
 
         /// <summary>コインを取る（取れたら true）。</summary>
+        /// <summary>コインを target（ワールド座標）のほうへ、横に maxStep だけ近づける（吸い寄せ）。</summary>
+        public void PullCoin(Vector3 target, float maxStep)
+        {
+            if (_coin == null) return;
+            var want = target - TopCenter;
+            want.y = _coinOffset.y;
+            _coinOffset = Vector3.MoveTowards(_coinOffset, want, maxStep);
+        }
+
         public bool TakeCoin()
         {
             if (_coin == null) return false;
