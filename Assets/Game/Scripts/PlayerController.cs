@@ -290,13 +290,25 @@ namespace JumpGame
             if (_on == null) return;
             var p = transform.position;
             p.y = _config.topY + _on.SurfaceOffset;
+            if (_snapT < 1f)
+            {
+                // ぴったりのとき、真ん中へ「カチッ」と吸いつく
+                _snapT = Mathf.Min(1f, _snapT + Time.deltaTime / 0.08f);
+                float e = 1f - (1f - _snapT) * (1f - _snapT);
+                p.x = Mathf.Lerp(_snapFrom.x, _snapTo.x, e);
+                p.z = Mathf.Lerp(_snapFrom.z, _snapTo.z, e);
+            }
             transform.position = p;
         }
+
+        float _snapT = 1f;
+        Vector3 _snapFrom, _snapTo;
 
         void Land(Platform p, bool isNew, bool perfect, float error)
         {
             Current = State.Idle;
             _on = p;
+            if (perfect) { _snapFrom = transform.position; _snapTo = p.TopCenter; _snapT = 0f; }
             _scaleSpring.Velocity -= perfect ? 11f : 8f;
             p.Hit(perfect ? 6f : 4f);
             Landed?.Invoke(p, isNew, perfect, error);

@@ -58,9 +58,9 @@ namespace JumpGame
         Transform _coin;
         Vector3 _coinOffset;
         float _coinT;
-        public static readonly Color CoinColor = new Color(1f, 0.78f, 0.27f);
-        public static readonly Color CoinLight = new Color(1f, 0.93f, 0.66f);
-        public static readonly Color CoinRim = new Color(0.85f, 0.5f, 0.12f);
+        public static readonly Color CoinColor = new Color(1f, 0.84f, 0.18f);
+        public static readonly Color CoinLight = new Color(1f, 0.97f, 0.72f);
+        public static readonly Color CoinRim = new Color(0.88f, 0.58f, 0.08f);
 
         public bool HasCoin => _coin != null;
         public bool IsFly { get; private set; }
@@ -72,15 +72,22 @@ namespace JumpGame
             if (_coin == null || IsFly == fly || !fly) return;
             IsFly = true;
             for (int i = _coin.childCount - 1; i >= 0; i--) Destroy(_coin.GetChild(i).gameObject);
-            var dark = new Color(0.17f, 0.16f, 0.2f);
-            mats.Box("Body", _coin, Vector3.zero, new Vector3(0.2f, 0.17f, 0.26f), dark);
-            mats.Box("Head", _coin, new Vector3(0f, 0.01f, 0.16f), new Vector3(0.15f, 0.13f, 0.1f), dark, false);
-            for (int s = -1; s <= 1; s += 2)
-                mats.Box("Eye", _coin, new Vector3(0.06f * s, 0.03f, 0.2f), new Vector3(0.07f, 0.08f, 0.04f), new Color(0.85f, 0.2f, 0.2f), false);
+            BuildFly(mats, _coin, out _wingL, out _wingR);
             _coin.localScale = Vector3.one * 1.6f;
+        }
+
+        public static readonly Color FlyColor = new Color(0.17f, 0.16f, 0.2f);
+
+        /// <summary>ハエの部品を parent の下に作る（足場のハエと、うんちにたかるハエで共通）。</summary>
+        public static void BuildFly(MaterialCache mats, Transform parent, out Transform wingL, out Transform wingR)
+        {
+            mats.Box("Body", parent, Vector3.zero, new Vector3(0.2f, 0.17f, 0.26f), FlyColor);
+            mats.Box("Head", parent, new Vector3(0f, 0.01f, 0.16f), new Vector3(0.15f, 0.13f, 0.1f), FlyColor, false);
+            for (int s = -1; s <= 1; s += 2)
+                mats.Box("Eye", parent, new Vector3(0.06f * s, 0.03f, 0.2f), new Vector3(0.07f, 0.08f, 0.04f), new Color(0.85f, 0.2f, 0.2f), false);
             var wing = new Color(0.62f, 0.78f, 0.92f);
-            _wingL = mats.Box("WingL", _coin, new Vector3(-0.13f, 0.1f, -0.02f), new Vector3(0.18f, 0.02f, 0.12f), wing, false).transform;
-            _wingR = mats.Box("WingR", _coin, new Vector3(0.13f, 0.1f, -0.02f), new Vector3(0.18f, 0.02f, 0.12f), wing, false).transform;
+            wingL = mats.Box("WingL", parent, new Vector3(-0.13f, 0.1f, -0.02f), new Vector3(0.18f, 0.02f, 0.12f), wing, false).transform;
+            wingR = mats.Box("WingR", parent, new Vector3(0.13f, 0.1f, -0.02f), new Vector3(0.18f, 0.02f, 0.12f), wing, false).transform;
         }
         public Vector3 CoinPosition => TopCenter + _coinOffset;
 
@@ -92,11 +99,16 @@ namespace JumpGame
             _coin = new GameObject("Coin").transform;
             _coin.SetParent(_visual, false);
             _coin.localPosition = offset + Vector3.up * 0.5f;
-            // 四角い金のコイン：濃い縁の板に、明るい面と縦の刻みを重ねる（ブロックの世界に合わせて丸くしない）。
-            // 縁を濃くして、黄色い足場や明るい空の上でも形が読めるようにする。厚みがあるので横向きでも消えない
-            mats.Box("Rim", _coin, Vector3.zero, new Vector3(0.46f, 0.46f, 0.14f), CoinRim);
-            mats.Box("Face", _coin, Vector3.zero, new Vector3(0.32f, 0.32f, 0.17f), CoinColor, false);
-            mats.Box("Mark", _coin, Vector3.zero, new Vector3(0.09f, 0.2f, 0.2f), CoinLight, false);
+            // ドット絵の丸いコイン：7x7マスの円を、横一列ずつの薄い板で組む。
+            // 外側を濃い縁、内側を明るい面にして、左上に光の筋を1本
+            const float px = 0.075f;
+            int[] back = { 3, 5, 7, 7, 7, 5, 3 };
+            for (int r = 0; r < back.Length; r++)
+                mats.Box("Rim", _coin, new Vector3(0f, (3 - r) * px, 0f), new Vector3(back[r] * px, px, 0.06f), CoinRim);
+            int[] face = { 3, 5, 5, 5, 3 };
+            for (int r = 0; r < face.Length; r++)
+                mats.Box("Face", _coin, new Vector3(0f, (2 - r) * px, 0f), new Vector3(face[r] * px, px, 0.08f), CoinColor, false);
+            mats.Box("Shine", _coin, new Vector3(-1.2f * px, 0.5f * px, 0f), new Vector3(px * 0.8f, px * 2.4f, 0.09f), CoinLight, false);
         }
 
         /// <summary>コインを target（ワールド座標）のほうへ、横に maxStep だけ近づける（吸い寄せ）。</summary>
@@ -196,7 +208,9 @@ namespace JumpGame
                 }
                 else
                 {
-                    _coin.rotation = Quaternion.Euler(0f, face + 28f * Mathf.Sin(_coinT * 2.4f), 0f);
+                    // カメラにまっすぐ向ける（見下ろしでも丸く見えるように）。左右に少しだけ揺らす
+                    var look = cam != null ? Quaternion.LookRotation(cam.transform.forward, Vector3.up) : Quaternion.Euler(0f, face, 0f);
+                    _coin.rotation = look * Quaternion.Euler(0f, 25f * Mathf.Sin(_coinT * 2.4f), 0f);
                     _coin.localPosition = _coinOffset + Vector3.up * (0.5f + 0.06f * Mathf.Sin(_coinT * 3f));
                 }
             }

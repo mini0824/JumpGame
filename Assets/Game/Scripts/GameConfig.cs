@@ -32,7 +32,7 @@ namespace JumpGame
         public float gapMin = 1.6f;
         public float gapMax = 4.0f;
         [Tooltip("中心からこの距離以内に着地したら「ぴったり」")]
-        public float perfectRadius = 0.25f;
+        public float perfectRadius = 0.17f;
         public float topY = 0f;
         public float groundY = -6f;
         [Tooltip("後ろに残しておく足場の数")]
@@ -105,11 +105,9 @@ namespace JumpGame
         public float predatorHopIntervalHard = 1.65f;
         [Tooltip("着地してから「溜めに必要な時間＋この秒数」たっても跳ばないと、はらぺこが走ってくる")]
         public float predatorPatience = 1.0f;
-        [Tooltip("走り出すこの秒数前に、うなって「!」を出す")]
-        public float predatorWarn = 0.6f;
         [Tooltip("走ってくるときの1歩の間隔（秒）")]
         public float predatorRushInterval = 0.6f;
-        [Tooltip("足場の端ぎりぎりに着地したとき（中心からの距離が半分の幅のこの割合を超えたら）、はらぺこが1歩詰めてくる")]
+        [Tooltip("足場の端ぎりぎりに着地したとき（中心からの距離が半分の幅のこの割合を超えたら）、よろける")]
         public float stumbleEdge = 0.7f;
         [Tooltip("「ぴったり」に乗ると、はらぺこの次の1歩がこの秒数だけ遅れる")]
         public float perfectPushBack = 0.5f;

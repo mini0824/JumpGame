@@ -99,27 +99,9 @@ namespace JumpGame
                 mats.Box("Pupil", eye, new Vector3(0f, 0.01f, 0.155f), new Vector3(0.15f, 0.17f, 0.02f), c.pupil, false);
                 _eyes[i] = eye;
             }
-            // 走り出す前の「!」。頭の上に出す
-            _alert = new GameObject("Alert").transform;
-            _alert.SetParent(transform, false);
-            _alert.localPosition = new Vector3(0f, 2.6f, 0f);
-            var red = new Color(1f, 0.33f, 0.33f);
-            mats.Box("Bar", _alert, new Vector3(0f, 0.3f, 0f), new Vector3(0.18f, 0.46f, 0.18f), red, false);
-            mats.Box("Dot", _alert, new Vector3(0f, -0.08f, 0f), new Vector3(0.18f, 0.16f, 0.18f), red, false);
-            _alert.gameObject.SetActive(false);
             SetSleeping(true);
         }
 
-        Transform _alert;
-        float _alertT;
-
-        /// <summary>「!」を出す・消す。</summary>
-        public void Alert(bool on)
-        {
-            if (_alert == null || _alert.gameObject.activeSelf == on) return;
-            _alert.gameObject.SetActive(on);
-            _alertT = 0f;
-        }
 
         public void PlaceAt(Platform p, int index)
         {
@@ -169,13 +151,6 @@ namespace JumpGame
         {
             float dt = Time.deltaTime;
             _time += dt;
-            if (_alert != null && _alert.gameObject.activeSelf)
-            {
-                // ぽんと出て、小刻みに震える
-                _alertT += dt;
-                float pop = Mathf.Min(1f, _alertT / 0.12f);
-                _alert.localScale = Vector3.one * pop * (1f + 0.25f * Mathf.Exp(-_alertT * 8f) + 0.06f * Mathf.Sin(_time * 30f));
-            }
             switch (Current)
             {
                 case State.Crouch:

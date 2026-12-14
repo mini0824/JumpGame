@@ -16,7 +16,7 @@ namespace JumpGame
         AudioSource _oneShot, _chargeLoop;
         AudioClip _jump, _fall, _thud, _press;
         AudioClip _chomp, _gulp, _rumble, _poop, _revive, _stomp, _pop;
-        AudioClip _coin, _sparkle, _munch, _squish, _growl, _buzz;
+        AudioClip _coin, _sparkle, _munch, _squish, _growl, _buzz, _click;
         // 復活のときの、上がっていく4音（ド・ミ・ソ・高いド）
         static readonly float[] Arp = { 523.25f, 659.25f, 783.99f, 1046.5f };
         AudioClip[] _notes;
@@ -37,18 +37,21 @@ namespace JumpGame
                          Wave.Triangle, t => 0.7f * Mathf.Min(1f, t / 0.02f) * (1f - t / 0.9f));
             _press = Make("press", 0.09f, t => Mathf.Lerp(150f, 90f, t / 0.09f), Wave.Sine, t => 1f - t / 0.09f);
             _thud = Make("thud", 0.12f, t => Mathf.Lerp(160f, 70f, t / 0.12f), Wave.Sine, t => 1f - t / 0.12f);
-            // 食べられる「ばくっ」：低いドンに、カリッとした雑音を重ねる
+            // 食べられる「ばくっ」：低いドンに、細かい「くしゃっ」を重ねる
             _chomp = Mix("chomp",
                 Make("chompBody", 0.22f, t => Mathf.Lerp(150f, 45f, t / 0.22f), Wave.Sine, t => Mathf.Exp(-t * 14f)),
-                Crunch("chompBite", new[] { 0f, 0.05f }, new[] { 0.06f, 0.08f }, 0.55f, 1.3f));
-            // 「もぐもぐ」：こもった雑音のかたまりを3つ
-            // 「もぐもぐ」：カリッとした噛む音を4回、少しずつ間をずらして
-            _munch = Crunch("munch", new[] { 0f, 0.11f, 0.2f, 0.32f }, new[] { 0.07f, 0.06f, 0.07f, 0.08f }, 0.3f, 1.1f);
+                Crackle("chompBite", new[] { 0f }, new[] { 0.14f }, 70, 0.85f, 1.2f));
+            // 「くしゃくしゃ」：小さなパチパチをたくさん集めた噛む音を4回（スナック菓子をかむ音の作り方）
+            _munch = Crackle("munch", new[] { 0f, 0.15f, 0.29f, 0.45f }, new[] { 0.11f, 0.1f, 0.11f, 0.13f }, 45, 0.8f, 1f);
             // うんちがつぶれる「ぶちゅっ」：低く沈む音に、湿った雑音
             _squish = Mix("squish",
                 Make("squishBody", 0.3f, t => Mathf.Lerp(220f, 55f, Mathf.Sqrt(t / 0.3f)), Wave.Sine, t => Mathf.Exp(-t * 9f)),
                 Crunch("squishWet", new[] { 0f, 0.04f }, new[] { 0.1f, 0.14f }, 0.12f, 1f));
             // コイン：きらっと上がる3音（ミ・ソ#・シ）。鐘のように少し倍音を混ぜる
+            // ぴったり：「カチッ」と短く硬い音（はまった手ごたえ）
+            _click = Mix("click",
+                Make("clickTone", 0.05f, t => 2600f, Wave.Sine, t => Mathf.Exp(-t * 120f)),
+                Crackle("clickTick", new[] { 0f }, new[] { 0.012f }, 12, 1f, 0.8f));
             _coin = Make("coin", 0.32f, t => t < 0.045f ? 1318.5f : t < 0.09f ? 1661.2f : 1975.5f, Wave.Pluck,
                          t => (t < 0.09f ? 0.8f : 1f) * Mathf.Exp(-Mathf.Max(0f, t - 0.09f) * 9f));
             // はらぺこのうなり声：低い音をがたがた揺らしながら少し上げる
@@ -61,7 +64,11 @@ namespace JumpGame
             _sparkle = Make("sparkle", 0.25f, t => Mathf.Lerp(2637f, 3520f, Mathf.Min(1f, t / 0.05f)), Wave.Sine, t => Mathf.Exp(-t * 16f));
             _gulp = Make("gulp", 0.2f, t => Mathf.Lerp(420f, 140f, t / 0.2f), Wave.Sine, t => Mathf.Sin(Mathf.PI * t / 0.2f));
             _rumble = Make("rumble", 0.55f, t => 92f + 18f * Mathf.Sin(t * 2f * Mathf.PI * 9f), Wave.Triangle, t => 0.8f * (1f - t / 0.55f));
-            _poop = MakeBuriburi();
+            // うんちになったとき：「ぷるるん」とゼリーのように揺れる音（汚くならないように、かわいく）
+            _poop = Mix("poop",
+                Make("poopJelly", 0.5f, t => (t < 0.05f ? Mathf.Lerp(240f, 520f, t / 0.05f) : 430f) * (1f + 0.09f * Mathf.Exp(-t * 5f) * Mathf.Sin(t * 2f * Mathf.PI * 15f)),
+                     Wave.Sine, t => Mathf.Min(1f, t / 0.01f) * Mathf.Exp(-t * 5.5f)),
+                Crackle("poopPop", new[] { 0f }, new[] { 0.03f }, 40, 0.6f, 0.4f));
             _pop = Make("pop", 0.08f, t => Mathf.Lerp(900f, 1500f, t / 0.08f), Wave.Sine, t => 1f - t / 0.08f);
             _stomp = Make("stomp", 0.16f, t => Mathf.Lerp(130f, 60f, t / 0.16f), Wave.Sine, t => 1f - t / 0.16f);
             _revive = Make("revive", 0.5f, t => Arp[Mathf.Min(3, (int)(t / 0.075f))], Wave.Pluck,
@@ -89,6 +96,7 @@ namespace JumpGame
         public void Poop() => _oneShot.PlayOneShot(_poop, 0.5f);
         public void Pop() => _oneShot.PlayOneShot(_pop, 0.35f);
         public void Coin() => _oneShot.PlayOneShot(_coin, 0.32f);
+        public void Click() => _oneShot.PlayOneShot(_click, 0.5f);
         public void Growl() => _oneShot.PlayOneShot(_growl, 0.4f);
         public void Buzz() => _oneShot.PlayOneShot(_buzz, 0.3f);
         public void Sparkle() => _oneShot.PlayOneShot(_sparkle, 0.14f);
@@ -133,6 +141,42 @@ namespace JumpGame
             return clip;
         }
 
+        /// <summary>
+        /// 「くしゃくしゃ」：かたまりごとに、ごく短いパチッ（1〜3ミリ秒）を count 個ばらまく。
+        /// 前の値との差をとって高い音だけ残し、乾いた音にする。bright が大きいほど硬い。
+        /// </summary>
+        static AudioClip Crackle(string name, float[] starts, float[] lens, int count, float bright, float gain)
+        {
+            float total = starts[starts.Length - 1] + lens[lens.Length - 1] + 0.02f;
+            int n = Mathf.CeilToInt(total * Rate);
+            var data = new float[n];
+            var rng = new System.Random(name.Length * 97 + count);
+            for (int k = 0; k < starts.Length; k++)
+            {
+                int s0 = (int)(starts[k] * Rate), len = (int)(lens[k] * Rate);
+                for (int c = 0; c < count; c++)
+                {
+                    // かたまりの前半ほどパチッが多く、大きい
+                    float u = (float)System.Math.Pow(rng.NextDouble(), 1.6);
+                    int at = s0 + (int)(u * len);
+                    float amp = (0.3f + 0.7f * (float)rng.NextDouble()) * (1f - u * 0.6f);
+                    int clen = (int)(Rate * (0.001f + 0.002f * (float)rng.NextDouble()));
+                    float prev = 0f;
+                    for (int s = 0; s < clen && at + s < n; s++)
+                    {
+                        float x = (float)rng.NextDouble() * 2f - 1f;
+                        float hp = x - prev * (1f - bright);
+                        prev = x;
+                        data[at + s] += hp * amp * Mathf.Exp(-s / (clen * 0.35f)) * gain * 0.5f;
+                    }
+                }
+            }
+            for (int i = 0; i < n; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         /// <summary>2つの音を重ねて1つにする。</summary>
         static AudioClip Mix(string name, AudioClip a, AudioClip b)
         {
@@ -142,82 +186,6 @@ namespace JumpGame
             var data = new float[n];
             for (int i = 0; i < n; i++) data[i] = (i < da.Length ? da[i] : 0f) * 0.8f + (i < db.Length ? db[i] : 0f) * 0.5f;
             var clip = AudioClip.Create(name, n, 1, Rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        /// <summary>
-        /// 落ちたときの「あらら…」：半音ずつ下がる4音。最後の音は長くのばして、ゆらゆら揺らす。
-        /// 音色は三角波に少しだけ矩形波を混ぜ、口をすぼめたような「わ」の丸い響きにする。
-        /// </summary>
-        static AudioClip MakeAwww()
-        {
-            float[] notes = { 392f, 370f, 349.23f, 329.63f };
-            float[] starts = { 0f, 0.24f, 0.48f, 0.72f };
-            float[] lens = { 0.22f, 0.22f, 0.22f, 0.95f };
-            float total = 1.7f;
-            int n = Mathf.CeilToInt(total * Rate);
-            var data = new float[n];
-            for (int k = 0; k < notes.Length; k++)
-            {
-                double phase = 0;
-                int s0 = (int)(starts[k] * Rate), len = (int)(lens[k] * Rate);
-                bool last = k == notes.Length - 1;
-                for (int s = 0; s < len && s0 + s < n; s++)
-                {
-                    float t = s / (float)Rate;
-                    // 最後の音だけ、だんだん大きく揺れながら少し下がっていく
-                    float vib = last ? (0.5f + t * 9f) * Mathf.Sin(t * 2f * Mathf.PI * 5.5f) : 0f;
-                    float f = notes[k] * (last ? Mathf.Lerp(1f, 0.94f, t / lens[k]) : 1f) + vib;
-                    phase += f / Rate;
-                    float x = (float)(phase - System.Math.Floor(phase));
-                    float v = (4f * Mathf.Abs(x - 0.5f) - 1f) * 0.8f + (x < 0.5f ? 0.2f : -0.2f);
-                    // 「わ」：音の頭で少し膨らんでから、すっと消える
-                    float a = Mathf.Min(1f, t / 0.03f) * (last ? Mathf.Pow(1f - t / lens[k], 1.4f) : Mathf.Lerp(1f, 0.55f, t / lens[k]));
-                    float fade = Mathf.Min(1f, (len - s) / (Rate * 0.01f));
-                    data[s0 + s] += v * a * fade * 0.6f;
-                }
-            }
-            var clip = AudioClip.Create("fall", n, 1, Rate, false);
-            clip.SetData(data, 0);
-            return clip;
-        }
-
-        /// <summary>
-        /// うんちになったときの「ブリッ、ブリブリッ」：低いのこぎり波を細かく震わせ、雑音を混ぜた短いかたまりを4つ。
-        /// 一極のローパス（前の値に少しずつ近づける）で角を丸め、ぶるぶるした湿った音にする。
-        /// </summary>
-        static AudioClip MakeBuriburi()
-        {
-            float[] starts = { 0f, 0.17f, 0.29f, 0.42f };
-            float[] lens = { 0.13f, 0.09f, 0.1f, 0.26f };
-            float[] pitch = { 105f, 92f, 98f, 78f };
-            float total = 0.72f;
-            int n = Mathf.CeilToInt(total * Rate);
-            var data = new float[n];
-            var rng = new System.Random(7);
-            for (int k = 0; k < starts.Length; k++)
-            {
-                double phase = 0;
-                float lp = 0f;
-                int s0 = (int)(starts[k] * Rate), len = (int)(lens[k] * Rate);
-                for (int s = 0; s < len && s0 + s < n; s++)
-                {
-                    float t = s / (float)Rate;
-                    float f = pitch[k] * (1f + 0.25f * Mathf.Sin(t * 2f * Mathf.PI * 17f)) * Mathf.Lerp(1.1f, 0.85f, t / lens[k]);
-                    phase += f / Rate;
-                    float x = (float)(phase - System.Math.Floor(phase));
-                    float saw = 2f * x - 1f;
-                    float noise = (float)rng.NextDouble() * 2f - 1f;
-                    // ぶるぶる：32Hzで開いたり閉じたりする
-                    float flap = 0.55f + 0.45f * Mathf.Sign(Mathf.Sin(t * 2f * Mathf.PI * 32f));
-                    float raw = (saw * 0.75f + noise * 0.35f) * flap;
-                    lp += (raw - lp) * 0.18f;
-                    float a = Mathf.Min(1f, t / 0.006f) * Mathf.Pow(1f - t / lens[k], 0.7f);
-                    data[s0 + s] += lp * a * 1.15f;
-                }
-            }
-            var clip = AudioClip.Create("poop", n, 1, Rate, false);
             clip.SetData(data, 0);
             return clip;
         }

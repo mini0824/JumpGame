@@ -165,6 +165,17 @@ namespace JumpGame
             var t = _play.transform;
             _score = BlockText.Create(t, "Score", 24f, _ink, _paper, new Vector2(0f, 1f), new Vector2(64f, -120f), 0f);
             _message = MakeText(t, "Message", "", 56, _ink, new Vector2(0.5f, 0.74f), Vector2.zero, FontStyle.Bold);
+            // 点数の下に、このプレイで取ったコインの数（1枚取ってから出す）
+            _coinRow = new GameObject("Coins", typeof(RectTransform)).GetComponent<RectTransform>();
+            _coinRow.SetParent(t, false);
+            _coinRow.anchorMin = _coinRow.anchorMax = new Vector2(0f, 1f);
+            _coinRow.anchoredPosition = new Vector2(90f, -240f);
+            int[] rim = { 3, 5, 5, 5, 3 };
+            for (int r = 0; r < rim.Length; r++) Box(_coinRow, "Rim", new Vector2(0f, (2 - r) * 10f), new Vector2(rim[r] * 10f, 10f), Platform.CoinRim);
+            int[] face = { 1, 3, 3, 3, 1 };
+            for (int r = 1; r < 4; r++) Box(_coinRow, "Face", new Vector2(0f, (2 - r) * 10f), new Vector2(face[r] * 10f, 10f), Platform.CoinColor);
+            _coinText = BlockText.Create(_coinRow, "Count", 12f, _ink, _paper, new Vector2(0.5f, 0.5f), new Vector2(42f, 0f), 0f);
+            _coinRow.gameObject.SetActive(false);
             // 「ぴったり」などの表示。点数と同じブロック文字で、白い文字に、空の色を薄くした影。
             // 黒い太字だと画面の上で重たく見えるので、明るく透ける色にして、空に浮かぶように見せる
             _popup = new GameObject("Popup", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -354,11 +365,26 @@ namespace JumpGame
         public void SetGameplayVisible(bool visible)
         {
             _score.gameObject.SetActive(visible);
+            _coinRow.gameObject.SetActive(visible && _coinCount > 0);
             _dangerLabel.gameObject.SetActive(visible);
             foreach (var d in _danger) d.gameObject.SetActive(visible);
         }
 
         public void SetScore(int score) => _score.Set(score.ToString());
+
+        RectTransform _coinRow;
+        BlockText _coinText;
+        int _coinCount;
+        float _coinPop;
+
+        /// <summary>このプレイで取ったコインの数。増えたら、ぽんと弾む。</summary>
+        public void SetCoins(int n)
+        {
+            if (n > _coinCount) _coinPop = 1f;
+            _coinCount = n;
+            _coinText.Set(n.ToString());
+            _coinRow.gameObject.SetActive(n > 0 && _score.gameObject.activeSelf);
+        }
         public void SetMessage(string text) => _message.text = text;
         public void SetHint(string text) => _hint.text = text;
 
@@ -434,6 +460,11 @@ namespace JumpGame
         {
             float dt = Time.unscaledDeltaTime;
             _time += dt;
+            if (_coinRow != null && _coinPop > 0f)
+            {
+                _coinPop = Mathf.Max(0f, _coinPop - dt * 4f);
+                _coinRow.localScale = Vector3.one * (1f + 0.35f * _coinPop * _coinPop);
+            }
 
             // ① タイトル：消えるときはふわっと。スタートボタンは、主人公が息をするように少し伸び縮み
             if (_title != null && _title.gameObject.activeSelf)

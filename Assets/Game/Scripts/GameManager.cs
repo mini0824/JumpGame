@@ -238,6 +238,7 @@ namespace JumpGame
             }
 
             if (CurrentPhase == Phase.Playing) { UpdateChase(); UpdateCoinMagnet(); }
+            UpdateSwarm();
             UpdateSky();
 
             // 終了後、少し待ってからタップでやり直し（落ちた瞬間の連打で即リトライしないように）
@@ -282,13 +283,12 @@ namespace JumpGame
         void UpdateChase()
         {
             _standT = PlayerIsCatchable() ? _standT + Time.deltaTime : 0f;
-            if (!_chasing || _eating) { _predator.Alert(false); return; }
+            if (!_chasing || _eating) return;
 
             // すぐ後ろまで来ているのに、キャラが乗っている足場に戻ってきた → 食べる
             if (!_predator.IsMoving && Gap <= 0 && PlayerIsCatchable()) { Catch(); return; }
 
             _hud.SetDanger(4 - Gap);
-            UpdateAlert();
             if (_predator.Current == Predator.State.Sleeping || _predator.Current == Predator.State.Busy) return;
             // 跳んでいる最中も時計は進める（止めると、跳ぶ時間のぶん実際の歩みが遅くなってしまう）
             _hopTimer += Time.deltaTime;
@@ -319,10 +319,12 @@ namespace JumpGame
             p.TakeCoin();
             _coins++;
             Score += config.coinValue;
+            _hud.SetCoins(_coins);
             if (fly)
             {
-                _fx.Burst(cpos + Vector3.up * 0.45f, new[] { new Color(0.17f, 0.16f, 0.2f), Color.white }, 8, 0.7f);
+                _fx.Burst(cpos + Vector3.up * 0.45f, new[] { Platform.FlyColor, Color.white }, 8, 0.7f);
                 _sfx.Buzz();
+                AddSwarmFly(cpos + Vector3.up * 0.45f);
             }
             else
             {
@@ -349,22 +351,13 @@ namespace JumpGame
             {
                 TakeCoin(_current);
                 _hud.Popup(_isPoop ? "FLY" : "COIN", $"+{config.coinValue}");
+                if (_hintShown) { _hud.SetMessage(""); _hintShown = false; }
                 _hud.SetScore(Score);
             }
         }
 
         float RushTime() => PerfectChargeSeconds() + config.predatorPatience;
 
-        /// <summary>走り出す少し前に、うなって「!」を出す（急に速くなっても、理由が見えるように）。</summary>
-        void UpdateAlert()
-        {
-            bool warn = _standT > RushTime() - config.predatorWarn && Gap > 1
-                        && _predator.Current != Predator.State.Sleeping;
-            if (warn && !_alerting) _sfx.Growl();
-            _alerting = warn;
-            _predator.Alert(warn);
-        }
-        bool _alerting;
 
         bool PlayerIsCatchable() =>
             _player.Current == PlayerController.State.Idle || _player.Current == PlayerController.State.Charging;
@@ -372,15 +365,71 @@ namespace JumpGame
         void OnPredatorArrived()
         {
             // 近いほど足音が大きい。真後ろに来たらカメラも少し揺れる
+            // 足音とうなり声は、画面に見えるすぐ後ろに来たときだけ（見えない音は何の音かわからないので）
             int gap = Gap;
-            _sfx.Stomp(gap <= 1 ? 0.55f : gap == 2 ? 0.32f : 0.16f);
-            if (gap <= 1) _rig.Kick(0.5f);
+            if (gap <= 1)
+            {
+                _sfx.Stomp(0.5f);
+                _rig.Kick(0.5f);
+                if (Time.time - _lastGrowl > 5f) { _sfx.Growl(); _lastGrowl = Time.time; }
+            }
             _hud.SetDanger(4 - gap);
             if (CurrentPhase == Phase.Playing && gap <= 0 && PlayerIsCatchable() && !_eating)
                 Catch();
         }
 
         /// <summary>追いつかれた：ふつうは食べられる。うんちの姿のときは（食べずに）踏みつぶされる。</summary>
+        float _lastGrowl = -99f;
+
+        // ---------------------------------------------------------------- うんちにたかるハエ
+
+        class SwarmFly { public Transform T, WingL, WingR; public float Angle, Speed, Height; }
+        readonly System.Collections.Generic.List<SwarmFly> _swarm = new System.Collections.Generic.List<SwarmFly>();
+
+        /// <summary>取ったハエは、うんちのまわりを回り続ける（取った数が目で見える）。</summary>
+        void AddSwarmFly(Vector3 from)
+        {
+            if (_swarm.Count >= 6) return;
+            var f = new SwarmFly { T = new GameObject("SwarmFly").transform, Angle = Random.value * 6.28f,
+                                   Speed = Random.Range(2.2f, 3.4f) * (Random.value < 0.5f ? 1f : -1f), Height = Random.Range(0.45f, 0.9f) };
+            Platform.BuildFly(_mats, f.T, out f.WingL, out f.WingR);
+            f.T.position = from;
+            f.T.localScale = Vector3.one * 1.1f;
+            _swarm.Add(f);
+        }
+
+        void UpdateSwarm()
+        {
+            if (_swarm.Count == 0 || _player == null) return;
+            float dt = Time.deltaTime;
+            var c = _player.transform.position;
+            foreach (var f in _swarm)
+            {
+                f.Angle += f.Speed * dt;
+                var want = c + new Vector3(Mathf.Cos(f.Angle) * 0.62f, f.Height + 0.06f * Mathf.Sin(f.Angle * 3f), Mathf.Sin(f.Angle) * 0.62f);
+                f.T.position = Vector3.Lerp(f.T.position, want, 1f - Mathf.Exp(-dt * 12f));
+                f.T.rotation = Quaternion.Euler(0f, -f.Angle * Mathf.Rad2Deg * Mathf.Sign(f.Speed), 0f);
+                float flap = 35f * Mathf.Sin(Time.time * 60f + f.Angle);
+                f.WingL.localRotation = Quaternion.Euler(0f, 0f, flap);
+                f.WingR.localRotation = Quaternion.Euler(0f, 0f, -flap);
+            }
+        }
+
+        // ---------------------------------------------------------------- ヒント
+
+        const string HintKey = "hint_magnet";
+        const string HintMagnet = "WAIT...  THE COIN COMES TO YOU";
+
+        /// <summary>はじめてコインのある足場に立ったとき、1回だけ「待つと寄ってくる」と教える。</summary>
+        void MaybeHintMagnet(Platform p)
+        {
+            if (!p.HasCoin || PlayerPrefs.GetInt(HintKey, 0) == 1) return;
+            PlayerPrefs.SetInt(HintKey, 1);
+            _hud.SetMessage(HintMagnet);
+            _hintShown = true;
+        }
+        bool _hintShown;
+
         void Catch() => StartCoroutine(_isPoop ? StompSequence() : EatSequence());
 
         IEnumerator WakePredator()
@@ -596,11 +645,10 @@ namespace JumpGame
                 _perfectStreak = 0;
                 Score += 1;
                 _rig.Kick(0.8f);
-                // 端ぎりぎりの着地は「よろけた」扱い：はらぺこがすぐに1歩詰めてくる
+                // 端ぎりぎりの着地は、よろけるだけ（はらぺこは近づかない。近づく理由は「立ち止まる」だけにする）
                 float half = Mathf.Min(p.Size.x, p.Size.y) * 0.5f;
-                if (_chasing && !coinHit && error > half * config.stumbleEdge)
+                if (!coinHit && error > half * config.stumbleEdge)
                 {
-                    _hopTimer = 99f;
                     _player.Stumble();
                     _rig.Kick(1.4f);
                 }
@@ -616,6 +664,8 @@ namespace JumpGame
                 else popSub += $"  {item} +{config.coinValue}";
             }
             if (popMain != null) _hud.Popup(popMain, popSub);
+            if (_hintShown) { _hud.SetMessage(""); _hintShown = false; }
+            MaybeHintMagnet(p);
             _hud.SetScore(Score);
             _sfx.Land(_perfectStreak, perfect);
             p.HideCenterMark();
@@ -651,11 +701,12 @@ namespace JumpGame
         void PlayPerfect(Platform p, Vector3 at)
         {
             int lv = Mathf.Min(_perfectStreak - 1, 4); // 0〜4
+            _sfx.Click();
             var lit = Color.Lerp(p.SideColor, Color.white, 0.12f);
             p.LightUp(_mats.Get(lit), 2.6f);
             _fx.Burst(at, new[] { lit, _palette.body, _palette.accent }, 8 + 3 * lv, 1f + 0.12f * lv);
             // 足場の縁から四角い波紋が広がる。連続するほど輪が増えて、遠くまで届く
-            _fx.Ripple(p.TopCenter, p.Size.x * 0.5f, Color.Lerp(lit, Color.white, 0.55f), 2 + Mathf.Min(lv, 2), 1.6f + 0.25f * lv);
+            _fx.Ripple(p.TopCenter, p.Size.x * 0.5f, Color.Lerp(lit, Color.white, 0.55f), 1 + Mathf.Min(lv, 2), 0.55f + 0.35f * lv);
             _rig.Kick(1.6f + 0.35f * lv);
             float stop = Mathf.Min(config.hitStop + config.hitStopPerStreak * lv, config.hitStopMax);
             StartCoroutine(HitStop(stop));
