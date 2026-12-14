@@ -16,7 +16,7 @@ namespace JumpGame
         AudioSource _oneShot, _chargeLoop;
         AudioClip _jump, _fall, _thud, _press;
         AudioClip _chomp, _gulp, _rumble, _poop, _revive, _stomp, _pop;
-        AudioClip _coin, _sparkle, _munch;
+        AudioClip _coin, _sparkle, _munch, _squish;
         // 復活のときの、上がっていく4音（ド・ミ・ソ・高いド）
         static readonly float[] Arp = { 523.25f, 659.25f, 783.99f, 1046.5f };
         AudioClip[] _notes;
@@ -32,15 +32,22 @@ namespace JumpGame
             _chargeLoop.clip = Make("charge", 0.5f, t => 196f + 6f * Mathf.Sin(t * 2f * Mathf.PI * 8f), Wave.Triangle, t => 1f);
 
             _jump = Make("jump", 0.14f, t => Mathf.Lerp(330f, 760f, t / 0.14f), Wave.Triangle, t => 1f - t / 0.14f);
-            _fall = MakeAwww();
+            // 落ちた音：ばねが伸びきって「びよよん…」と力が抜ける。揺れながら下がる
+            _fall = Make("fall", 0.9f, t => Mathf.Lerp(520f, 150f, Mathf.Pow(t / 0.9f, 0.7f)) * (1f + 0.12f * Mathf.Sin(t * 2f * Mathf.PI * Mathf.Lerp(16f, 6f, t / 0.9f))),
+                         Wave.Triangle, t => 0.7f * Mathf.Min(1f, t / 0.02f) * (1f - t / 0.9f));
             _press = Make("press", 0.09f, t => Mathf.Lerp(150f, 90f, t / 0.09f), Wave.Sine, t => 1f - t / 0.09f);
             _thud = Make("thud", 0.12f, t => Mathf.Lerp(160f, 70f, t / 0.12f), Wave.Sine, t => 1f - t / 0.12f);
             // 食べられる「ばくっ」：低いドンに、カリッとした雑音を重ねる
             _chomp = Mix("chomp",
                 Make("chompBody", 0.22f, t => Mathf.Lerp(150f, 45f, t / 0.22f), Wave.Sine, t => Mathf.Exp(-t * 14f)),
-                Crunch("chompBite", new[] { 0f }, new[] { 0.07f }, 0.5f, 1f));
+                Crunch("chompBite", new[] { 0f, 0.05f }, new[] { 0.06f, 0.08f }, 0.55f, 1.3f));
             // 「もぐもぐ」：こもった雑音のかたまりを3つ
-            _munch = Crunch("munch", new[] { 0f, 0.13f, 0.27f }, new[] { 0.08f, 0.07f, 0.09f }, 0.08f, 0.9f);
+            // 「もぐもぐ」：カリッとした噛む音を4回、少しずつ間をずらして
+            _munch = Crunch("munch", new[] { 0f, 0.11f, 0.2f, 0.32f }, new[] { 0.07f, 0.06f, 0.07f, 0.08f }, 0.3f, 1.1f);
+            // うんちがつぶれる「ぶちゅっ」：低く沈む音に、湿った雑音
+            _squish = Mix("squish",
+                Make("squishBody", 0.3f, t => Mathf.Lerp(220f, 55f, Mathf.Sqrt(t / 0.3f)), Wave.Sine, t => Mathf.Exp(-t * 9f)),
+                Crunch("squishWet", new[] { 0f, 0.04f }, new[] { 0.1f, 0.14f }, 0.12f, 1f));
             // コイン：きらっと上がる3音（ミ・ソ#・シ）。鐘のように少し倍音を混ぜる
             _coin = Make("coin", 0.32f, t => t < 0.045f ? 1318.5f : t < 0.09f ? 1661.2f : 1975.5f, Wave.Pluck,
                          t => (t < 0.09f ? 0.8f : 1f) * Mathf.Exp(-Mathf.Max(0f, t - 0.09f) * 9f));
@@ -67,7 +74,7 @@ namespace JumpGame
         public void UpdateCharge(float amount01) { _chargeLoop.pitch = 1f + amount01 * 1.2f; }
         public void StopCharge() => _chargeLoop.Stop();
         public void Jump() { StopCharge(); _oneShot.PlayOneShot(_jump, 0.35f); }
-        public void Fall() => _oneShot.PlayOneShot(_fall, 0.4f);
+        public void Fall() => _oneShot.PlayOneShot(_fall, 0.32f);
 
         // 捕食者まわりの音
         public void Chomp() => _oneShot.PlayOneShot(_chomp, 0.5f);
@@ -77,7 +84,8 @@ namespace JumpGame
         public void Pop() => _oneShot.PlayOneShot(_pop, 0.35f);
         public void Coin() => _oneShot.PlayOneShot(_coin, 0.32f);
         public void Sparkle() => _oneShot.PlayOneShot(_sparkle, 0.14f);
-        public void Munch() => _oneShot.PlayOneShot(_munch, 0.45f);
+        public void Munch() => _oneShot.PlayOneShot(_munch, 0.5f);
+        public void Squish() => _oneShot.PlayOneShot(_squish, 0.6f);
         public void Revive() => _oneShot.PlayOneShot(_revive, 0.4f);
         /// <summary>捕食者の着地音。近いほど大きく鳴らす（見えなくても迫ってくるのがわかる）。</summary>
         public void Stomp(float volume) => _oneShot.PlayOneShot(_stomp, volume);

@@ -93,18 +93,18 @@ namespace JumpGame
         [Tooltip("最初のジャンプから、追いかけ始めるまでの秒数")]
         public float predatorStartDelay = 1.4f;
         [Tooltip("1歩跳び出してから次に跳び出すまでの間隔（秒）。最初と、いちばん難しいとき")]
-        public float predatorHopInterval = 1.9f;
-        public float predatorHopIntervalHard = 1.5f;
+        public float predatorHopInterval = 2.1f;
+        public float predatorHopIntervalHard = 1.65f;
         [Tooltip("着地してから「溜めに必要な時間＋この秒数」たっても跳ばないと、はらぺこが走ってくる")]
         public float predatorPatience = 1.0f;
         [Tooltip("走ってくるときの1歩の間隔（秒）")]
-        public float predatorRushInterval = 0.45f;
+        public float predatorRushInterval = 0.6f;
         [Tooltip("足場の端ぎりぎりに着地したとき（中心からの距離が半分の幅のこの割合を超えたら）、はらぺこが1歩詰めてくる")]
         public float stumbleEdge = 0.7f;
         [Tooltip("「ぴったり」に乗ると、はらぺこの次の1歩がこの秒数だけ遅れる")]
         public float perfectPushBack = 0.5f;
         [Tooltip("これより離れたら、急いで跳んで追いつく（足場の数）")]
-        public int predatorMaxGap = 2;
+        public int predatorMaxGap = 3;
         public float predatorCatchUpInterval = 0.35f;
         [Tooltip("うんちを触って続けたあと、はらぺこがひと休みする秒数")]
         public float predatorNap = 2.4f;

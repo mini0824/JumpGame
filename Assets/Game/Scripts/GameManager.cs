@@ -495,7 +495,7 @@ namespace JumpGame
             _predator.SetBusy(true);
             _player.Flatten();
             _sfx.Stomp(0.9f);
-            _sfx.Pop();
+            _sfx.Squish();
             _rig.Kick(2.2f);
             _fx.Burst(at, new[] { PoopColor, Color.Lerp(PoopColor, Color.black, 0.3f) }, 12, 1f);
             _predator.Squish(-6f);
@@ -554,14 +554,13 @@ namespace JumpGame
             var cpos = p.CoinPosition;
             // コインの上に着地できたら取れる。コインを取った着地は「よろけ」にしない（取ったのに罰が来ないように）
             bool coinHit = p.HasCoin && Vector2.Distance(new Vector2(at.x, at.z), new Vector2(cpos.x, cpos.z)) < config.coinRadius;
-            // 普通の着地は1点。「ぴったり」は連続するほど 2, 4, 6… と増える
-            // （※この増え方は跳一跳と同じなので、グルーヴを入れるときに独自の形に変える予定）
+            // 普通の着地は1点。ぴったりは2点で、続けるほど1点ずつ増える（2, 3, 4…）
             if (perfect)
             {
                 _perfectStreak++;
                 _perfects++;
                 _bestStreak = Mathf.Max(_bestStreak, _perfectStreak);
-                int gain = 2 * _perfectStreak;
+                int gain = 1 + _perfectStreak;
                 Score += gain;
                 popMain = "PERFECT";
                 popSub = _perfectStreak > 1 ? $"X{_perfectStreak}  +{gain}" : $"+{gain}";
