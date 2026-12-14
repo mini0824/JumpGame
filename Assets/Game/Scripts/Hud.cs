@@ -49,7 +49,7 @@ namespace JumpGame
         // ③ 結果（食べられた／落ちた で別のカード）
         class Card
         {
-            public RectTransform Root, Retry, NewBest;
+            public RectTransform Root, Retry, NewBest, PoopMark;
             public BlockText Title, Reason, Label, Score, Best, Stats, Stats2;
             public readonly List<Image> Deep = new List<Image>(), Darker = new List<Image>(), Faint = new List<Image>();
 
@@ -207,6 +207,15 @@ namespace JumpGame
             c.Label = BlockText.Create(r, "ScoreLabel", 7f, _deep, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0f, 175f), 0.5f);
             c.Label.Set("SCORE");
             c.Score = BlockText.Create(r, "Score", 34f, _deep, _shade, new Vector2(0.5f, 0.5f), new Vector2(0f, 55f), 0.5f);
+            // うんちで続けた回だけ、点数の右に小さなうんちの印
+            c.PoopMark = new GameObject("PoopMark", typeof(RectTransform)).GetComponent<RectTransform>();
+            c.PoopMark.SetParent(r, false);
+            c.PoopMark.anchorMin = c.PoopMark.anchorMax = new Vector2(0.5f, 0.5f);
+            Box(c.PoopMark, "Tier1", new Vector2(0f, -24f), new Vector2(84f, 26f), Poop);
+            Box(c.PoopMark, "Tier2", new Vector2(0f, 0f), new Vector2(62f, 24f), Poop);
+            Box(c.PoopMark, "Tier3", new Vector2(4f, 22f), new Vector2(38f, 22f), Poop);
+            Box(c.PoopMark, "EyeL", new Vector2(-13f, -2f), new Vector2(8f, 12f), _ink);
+            Box(c.PoopMark, "EyeR", new Vector2(13f, -2f), new Vector2(8f, 12f), _ink);
             c.Best = BlockText.Create(r, "Best", 9f, _deep, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0f, -100f), 0.5f);
             c.NewBest = BlockText.Create(r, "NewBest", 10f, _accent, Color.Lerp(_accent, _ink, 0.35f), new Vector2(0.5f, 0.5f), new Vector2(0f, -100f), 0.5f).Rect;
             c.NewBest.GetComponent<BlockText>().Set("NEW RECORD!");
@@ -299,7 +308,7 @@ namespace JumpGame
         /// 結果画面を出す。poopChance = 下にうんちを見せておく（隠し要素）。
         /// そのときはカードを小さめにして上へ寄せ、暗幕も薄くする。
         /// </summary>
-        public void ShowResult(End end, int score, int best, bool newBest, string stats, bool poopChance, Color ground)
+        public void ShowResult(End end, int score, int best, bool newBest, string stats, bool poopChance, Color ground, bool poopRun)
         {
             SetGameplayVisible(false);
             _message.text = "";
@@ -317,6 +326,7 @@ namespace JumpGame
             _card.Root.localScale = Vector3.one * (poopChance ? 0.74f : 1f);
             _finalScore = score;
             _card.Score.Set("0");
+            _card.PoopMark.gameObject.SetActive(poopRun);
             _card.NewBest.gameObject.SetActive(newBest);
             _card.Best.gameObject.SetActive(!newBest);
             _card.Best.Set($"BEST {best}");
@@ -396,6 +406,7 @@ namespace JumpGame
                 _card.Root.anchoredPosition = new Vector2(0f, _cardDrop.Value + _cardY);
                 float k = Mathf.Clamp01((_resultT - 0.35f) / 0.6f);
                 _card.Score.Set(Mathf.RoundToInt(_finalScore * (1f - (1f - k) * (1f - k))).ToString());
+                _card.PoopMark.anchoredPosition = new Vector2(_card.Score.Rect.sizeDelta.x * 0.5f + 70f, 45f);
                 _card.Retry.localScale = Vector3.one * (1f + 0.04f * Mathf.Sin(_time * 5f));
                 _card.NewBest.localScale = Vector3.one * (1f + 0.06f * Mathf.Abs(Mathf.Sin(_time * 3f)));
             }

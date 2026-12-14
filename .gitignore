@@ -42,3 +42,7 @@ Thumbs.db
 
 # Claude local settings
 .claude/settings.local.json
+
+# unityroom のスコア送信用キー（公開リポジトリに載せない）
+/Assets/Game/Resources/unityroom_hmac.txt
+/Assets/Game/Resources/unityroom_hmac.txt.meta

@@ -611,7 +611,9 @@ namespace JumpGame
             PlayerPrefs.Save();
             // うんちのまま遊んだ人にだけ、こっそり1行増える
             string stats = $"PERFECT {_perfects}   COMBO X{_bestStreak}" + (_isPoop ? "\nPOOP JUMP!" : "");
-            _hud.ShowResult(end, Score, best, isNewBest, stats, poopChance, _skyNow.ground);
+            _hud.ShowResult(end, Score, best, isNewBest, stats, poopChance, _skyNow.ground, _isPoop);
+            // unityroom のランキング（ブラウザ版だけ）。うんちを使う前のスコアはボード1、うんちで続けた最終スコアはボード2へ
+            Ranking.Send(_isPoop ? Ranking.PoopBoard : Ranking.MainBoard, Score);
             if (poopChance)
             {
                 // うんちが結果画面の下に見えるよう、カメラの注目点を奥へずらす（うんちが画面の下寄りに来る）

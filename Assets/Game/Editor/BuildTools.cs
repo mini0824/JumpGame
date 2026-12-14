@@ -30,9 +30,31 @@ namespace JumpGame.EditorTools
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None,
             };
-            var report = BuildPipeline.BuildPlayer(options);
-            var s = report.summary;
-            return $"{s.result} size={s.totalSize / (1024 * 1024)}MB errors={s.totalErrors} time={s.totalTime}";
+            // Windows 版はランキングを使わないので、unityroom のキーは中に入れない（書き出す間だけ外へ出しておく）
+            bool hidden = HideKey(true);
+            try
+            {
+                var report = BuildPipeline.BuildPlayer(options);
+                var s = report.summary;
+                return $"{s.result} size={s.totalSize / (1024 * 1024)}MB errors={s.totalErrors} time={s.totalTime}";
+            }
+            finally
+            {
+                if (hidden) HideKey(false);
+            }
+        }
+
+        const string KeyPath = "Assets/Game/Resources/unityroom_hmac.txt";
+        const string KeyAside = "Library/unityroom_hmac_aside.txt";
+
+        static bool HideKey(bool hide)
+        {
+            string from = hide ? KeyPath : KeyAside, to = hide ? KeyAside : KeyPath;
+            if (!System.IO.File.Exists(from)) return false;
+            System.IO.File.Move(from, to);
+            if (System.IO.File.Exists(from + ".meta")) System.IO.File.Move(from + ".meta", to + ".meta");
+            AssetDatabase.Refresh();
+            return true;
         }
 
         public const string WebPath = "Builds/Web";
