@@ -37,6 +37,16 @@ namespace JumpGame
         /// 足場の大きさは段階で解禁する。序盤は距離で難しくし、小さい足場は後半から。
         /// n = やさしい区間のあとに出した数。
         /// </summary>
+        /// <summary>true のあいだ、新しいコインをハエにする（うんちのとき）。</summary>
+        public bool Flies;
+
+        /// <summary>今ある足場のコインを、まとめてハエにする。</summary>
+        public void MakeFlies()
+        {
+            Flies = true;
+            foreach (var p in _alive) if (p != null) p.SetFly(_mats, true);
+        }
+
         float PickSize(int n)
         {
             var c = _config;
@@ -92,12 +102,12 @@ namespace JumpGame
             pos.y = _config.topY;
             var p = Create(pos, sz);
             p.PlayAppear();
-            // コインは真ん中を外して、跳ぶ向きの手前か奥の端寄りに置く（跳ぶ距離だけで狙えるように）。
-            // 端は「よろけ」の境目なので、欲張るほど、はらぺこに追いつかれやすくなる
+            // コインは真ん中から少し外して、跳ぶ向きの手前か奥に置く。うんちのときはハエになる
             if (!easy && !breather && Random.value < _config.coinChance)
             {
                 float edge = Mathf.Min(p.Size.x, p.Size.y) * 0.5f * _config.coinEdge;
                 p.AddCoin(_mats, dir * (Random.value < 0.5f ? edge : -edge));
+                if (Flies) p.SetFly(_mats, true);
             }
 
             while (_alive.Count > _config.keepPlatforms)

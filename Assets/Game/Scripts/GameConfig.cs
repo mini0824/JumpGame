@@ -105,6 +105,8 @@ namespace JumpGame
         public float predatorHopIntervalHard = 1.65f;
         [Tooltip("着地してから「溜めに必要な時間＋この秒数」たっても跳ばないと、はらぺこが走ってくる")]
         public float predatorPatience = 1.0f;
+        [Tooltip("走り出すこの秒数前に、うなって「!」を出す")]
+        public float predatorWarn = 0.6f;
         [Tooltip("走ってくるときの1歩の間隔（秒）")]
         public float predatorRushInterval = 0.6f;
         [Tooltip("足場の端ぎりぎりに着地したとき（中心からの距離が半分の幅のこの割合を超えたら）、はらぺこが1歩詰めてくる")]

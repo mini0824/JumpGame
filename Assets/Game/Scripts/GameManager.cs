@@ -282,12 +282,13 @@ namespace JumpGame
         void UpdateChase()
         {
             _standT = PlayerIsCatchable() ? _standT + Time.deltaTime : 0f;
-            if (!_chasing || _eating) return;
+            if (!_chasing || _eating) { _predator.Alert(false); return; }
 
             // すぐ後ろまで来ているのに、キャラが乗っている足場に戻ってきた → 食べる
             if (!_predator.IsMoving && Gap <= 0 && PlayerIsCatchable()) { Catch(); return; }
 
             _hud.SetDanger(4 - Gap);
+            UpdateAlert();
             if (_predator.Current == Predator.State.Sleeping || _predator.Current == Predator.State.Busy) return;
             // 跳んでいる最中も時計は進める（止めると、跳ぶ時間のぶん実際の歩みが遅くなってしまう）
             _hopTimer += Time.deltaTime;
@@ -297,8 +298,8 @@ namespace JumpGame
             float interval = Gap > config.predatorMaxGap
                 ? config.predatorCatchUpInterval
                 : Mathf.Lerp(config.predatorHopInterval, config.predatorHopIntervalHard, d);
-            // 立ち止まって迷っていると、はらぺこが走ってくる（溜めに必要な時間＋少しの余裕を過ぎたら）
-            if (_standT > PerfectChargeSeconds() + config.predatorPatience)
+            // 迷っていると走ってくる。ただし1マス後ろまで来たら、いつもの速さに戻る
+            if (_standT > RushTime() && Gap > 1)
                 interval = Mathf.Min(interval, config.predatorRushInterval);
             if (_hopTimer < interval) return;
 
@@ -314,11 +315,20 @@ namespace JumpGame
         void TakeCoin(Platform p)
         {
             var cpos = p.CoinPosition;
+            bool fly = p.IsFly;
             p.TakeCoin();
             _coins++;
             Score += config.coinValue;
-            _fx.Burst(cpos + Vector3.up * 0.45f, new[] { Platform.CoinColor, Platform.CoinLight, Color.white }, 10, 0.9f);
-            _sfx.Coin();
+            if (fly)
+            {
+                _fx.Burst(cpos + Vector3.up * 0.45f, new[] { new Color(0.17f, 0.16f, 0.2f), Color.white }, 8, 0.7f);
+                _sfx.Buzz();
+            }
+            else
+            {
+                _fx.Burst(cpos + Vector3.up * 0.45f, new[] { Platform.CoinColor, Platform.CoinLight, Color.white }, 10, 0.9f);
+                _sfx.Coin();
+            }
         }
 
         /// <summary>
@@ -338,10 +348,23 @@ namespace JumpGame
             if (Vector2.Distance(new Vector2(at.x, at.z), new Vector2(c.x, c.z)) < config.coinRadius)
             {
                 TakeCoin(_current);
-                _hud.Popup("COIN", $"+{config.coinValue}");
+                _hud.Popup(_isPoop ? "FLY" : "COIN", $"+{config.coinValue}");
                 _hud.SetScore(Score);
             }
         }
+
+        float RushTime() => PerfectChargeSeconds() + config.predatorPatience;
+
+        /// <summary>走り出す少し前に、うなって「!」を出す（急に速くなっても、理由が見えるように）。</summary>
+        void UpdateAlert()
+        {
+            bool warn = _standT > RushTime() - config.predatorWarn && Gap > 1
+                        && _predator.Current != Predator.State.Sleeping;
+            if (warn && !_alerting) _sfx.Growl();
+            _alerting = warn;
+            _predator.Alert(warn);
+        }
+        bool _alerting;
 
         bool PlayerIsCatchable() =>
             _player.Current == PlayerController.State.Idle || _player.Current == PlayerController.State.Charging;
@@ -454,6 +477,7 @@ namespace JumpGame
         {
             _poopChance = false;
             _isPoop = true;
+            _spawner.MakeFlies();
             CurrentPhase = Phase.Playing;
             _hud.HideResult();
             _sfx.Revive();
@@ -587,8 +611,9 @@ namespace JumpGame
             if (coinHit)
             {
                 TakeCoin(p);
-                if (popMain == null) { popMain = "COIN"; popSub = $"+{config.coinValue}"; }
-                else popSub += $"  COIN +{config.coinValue}";
+                string item = _isPoop ? "FLY" : "COIN";
+                if (popMain == null) { popMain = item; popSub = $"+{config.coinValue}"; }
+                else popSub += $"  {item} +{config.coinValue}";
             }
             if (popMain != null) _hud.Popup(popMain, popSub);
             _hud.SetScore(Score);

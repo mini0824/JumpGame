@@ -16,7 +16,7 @@ namespace JumpGame
         AudioSource _oneShot, _chargeLoop;
         AudioClip _jump, _fall, _thud, _press;
         AudioClip _chomp, _gulp, _rumble, _poop, _revive, _stomp, _pop;
-        AudioClip _coin, _sparkle, _munch, _squish;
+        AudioClip _coin, _sparkle, _munch, _squish, _growl, _buzz;
         // 復活のときの、上がっていく4音（ド・ミ・ソ・高いド）
         static readonly float[] Arp = { 523.25f, 659.25f, 783.99f, 1046.5f };
         AudioClip[] _notes;
@@ -51,6 +51,12 @@ namespace JumpGame
             // コイン：きらっと上がる3音（ミ・ソ#・シ）。鐘のように少し倍音を混ぜる
             _coin = Make("coin", 0.32f, t => t < 0.045f ? 1318.5f : t < 0.09f ? 1661.2f : 1975.5f, Wave.Pluck,
                          t => (t < 0.09f ? 0.8f : 1f) * Mathf.Exp(-Mathf.Max(0f, t - 0.09f) * 9f));
+            // はらぺこのうなり声：低い音をがたがた揺らしながら少し上げる
+            _growl = Make("growl", 0.5f, t => Mathf.Lerp(85f, 120f, t / 0.5f) * (1f + 0.18f * Mathf.Sin(t * 2f * Mathf.PI * 23f)), Wave.Square,
+                          t => Mathf.Min(1f, t / 0.05f) * (1f - t / 0.5f) * 0.8f);
+            // ハエを取ったとき：「ぶぶっ」と短い羽音
+            _buzz = Make("buzz", 0.22f, t => 210f + 30f * Mathf.Sin(t * 2f * Mathf.PI * 9f), Wave.Square,
+                         t => (0.6f + 0.4f * Mathf.Sin(t * 2f * Mathf.PI * 60f)) * (1f - t / 0.22f));
             // 結果画面のうんちが光るとき：小さく高い「きらっ」
             _sparkle = Make("sparkle", 0.25f, t => Mathf.Lerp(2637f, 3520f, Mathf.Min(1f, t / 0.05f)), Wave.Sine, t => Mathf.Exp(-t * 16f));
             _gulp = Make("gulp", 0.2f, t => Mathf.Lerp(420f, 140f, t / 0.2f), Wave.Sine, t => Mathf.Sin(Mathf.PI * t / 0.2f));
@@ -83,6 +89,8 @@ namespace JumpGame
         public void Poop() => _oneShot.PlayOneShot(_poop, 0.5f);
         public void Pop() => _oneShot.PlayOneShot(_pop, 0.35f);
         public void Coin() => _oneShot.PlayOneShot(_coin, 0.32f);
+        public void Growl() => _oneShot.PlayOneShot(_growl, 0.4f);
+        public void Buzz() => _oneShot.PlayOneShot(_buzz, 0.3f);
         public void Sparkle() => _oneShot.PlayOneShot(_sparkle, 0.14f);
         public void Munch() => _oneShot.PlayOneShot(_munch, 0.5f);
         public void Squish() => _oneShot.PlayOneShot(_squish, 0.6f);

@@ -63,6 +63,25 @@ namespace JumpGame
         public static readonly Color CoinRim = new Color(0.85f, 0.5f, 0.12f);
 
         public bool HasCoin => _coin != null;
+        public bool IsFly { get; private set; }
+        Transform _wingL, _wingR;
+
+        /// <summary>コインをハエの姿にする（黒い体・赤い目・白い羽）。取り方はコインと同じ。</summary>
+        public void SetFly(MaterialCache mats, bool fly)
+        {
+            if (_coin == null || IsFly == fly || !fly) return;
+            IsFly = true;
+            for (int i = _coin.childCount - 1; i >= 0; i--) Destroy(_coin.GetChild(i).gameObject);
+            var dark = new Color(0.17f, 0.16f, 0.2f);
+            mats.Box("Body", _coin, Vector3.zero, new Vector3(0.2f, 0.17f, 0.26f), dark);
+            mats.Box("Head", _coin, new Vector3(0f, 0.01f, 0.16f), new Vector3(0.15f, 0.13f, 0.1f), dark, false);
+            for (int s = -1; s <= 1; s += 2)
+                mats.Box("Eye", _coin, new Vector3(0.06f * s, 0.03f, 0.2f), new Vector3(0.07f, 0.08f, 0.04f), new Color(0.85f, 0.2f, 0.2f), false);
+            _coin.localScale = Vector3.one * 1.6f;
+            var wing = new Color(0.62f, 0.78f, 0.92f);
+            _wingL = mats.Box("WingL", _coin, new Vector3(-0.13f, 0.1f, -0.02f), new Vector3(0.18f, 0.02f, 0.12f), wing, false).transform;
+            _wingR = mats.Box("WingR", _coin, new Vector3(0.13f, 0.1f, -0.02f), new Vector3(0.18f, 0.02f, 0.12f), wing, false).transform;
+        }
         public Vector3 CoinPosition => TopCenter + _coinOffset;
 
         public void AddCoin(MaterialCache mats, Vector3 offset)
@@ -80,7 +99,6 @@ namespace JumpGame
             mats.Box("Mark", _coin, Vector3.zero, new Vector3(0.09f, 0.2f, 0.2f), CoinLight, false);
         }
 
-        /// <summary>コインを取る（取れたら true）。</summary>
         /// <summary>コインを target（ワールド座標）のほうへ、横に maxStep だけ近づける（吸い寄せ）。</summary>
         public void PullCoin(Vector3 target, float maxStep)
         {
@@ -90,6 +108,7 @@ namespace JumpGame
             _coinOffset = Vector3.MoveTowards(_coinOffset, want, maxStep);
         }
 
+        /// <summary>コインを取る（取れたら true）。</summary>
         public bool TakeCoin()
         {
             if (_coin == null) return false;
@@ -165,8 +184,21 @@ namespace JumpGame
                 var cam = Camera.main;
                 float face = 0f;
                 if (cam != null) { var f = -cam.transform.forward; face = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg; }
-                _coin.rotation = Quaternion.Euler(0f, face + 28f * Mathf.Sin(_coinT * 2.4f), 0f);
-                _coin.localPosition = _coinOffset + Vector3.up * (0.5f + 0.06f * Mathf.Sin(_coinT * 3f));
+                if (IsFly)
+                {
+                    // ハエ：ぶんぶん小さく飛び回り、羽を速くはばたかせる
+                    var buzz = new Vector3(Mathf.Sin(_coinT * 7f) * 0.12f, 0.45f + Mathf.Sin(_coinT * 11f) * 0.07f, Mathf.Cos(_coinT * 5f) * 0.12f);
+                    _coin.localPosition = _coinOffset + buzz;
+                    _coin.rotation = Quaternion.Euler(0f, _coinT * 140f, 0f);
+                    float flap = 35f * Mathf.Sin(_coinT * 60f);
+                    _wingL.localRotation = Quaternion.Euler(0f, 0f, flap);
+                    _wingR.localRotation = Quaternion.Euler(0f, 0f, -flap);
+                }
+                else
+                {
+                    _coin.rotation = Quaternion.Euler(0f, face + 28f * Mathf.Sin(_coinT * 2.4f), 0f);
+                    _coin.localPosition = _coinOffset + Vector3.up * (0.5f + 0.06f * Mathf.Sin(_coinT * 3f));
+                }
             }
 
             if (_mark != null)
