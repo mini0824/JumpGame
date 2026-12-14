@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -49,8 +50,20 @@ namespace JumpGame
         class Card
         {
             public RectTransform Root, Retry, NewBest;
-            public Text Best, Stats;
-            public BlockText Score;
+            public BlockText Title, Reason, Label, Score, Best, Stats, Stats2;
+            public readonly List<Image> Deep = new List<Image>(), Darker = new List<Image>(), Faint = new List<Image>();
+
+            /// <summary>その回の空の色に合わせて、濃い色の部分を塗り直す。</summary>
+            public void Tint(Color deep, Color shade, Color ink)
+            {
+                foreach (var i in Deep) i.color = deep;
+                foreach (var i in Darker) i.color = Color.Lerp(deep, ink, 0.45f);
+                foreach (var i in Faint) i.color = shade;
+                Title.SetColors(deep, shade);
+                Score.SetColors(deep, shade);
+                var soft = new Color(deep.r, deep.g, deep.b, 0.7f);
+                foreach (var b in new[] { Reason, Label, Best, Stats, Stats2 }) b.SetColors(soft, Color.clear);
+            }
         }
         CanvasGroup _result;
         Image _dim;
@@ -174,106 +187,73 @@ namespace JumpGame
             _result.gameObject.SetActive(false);
         }
 
-        /// <summary>食べられたとき：はらぺこの口の中から結果を見る。上あごに目と歯、下あごに歯。</summary>
-        Card BuildEatenCard(Transform parent)
+        /// <summary>
+        /// 結果のカード。3種類とも「白いカード＋その回の空の色を濃くした色」でそろえ、タイトル画面と同じ配色にする。
+        /// どうして終わったかは、カードの上から顔を出す小さな絵（主人公・はらぺこ・うんち）と一言で伝える。
+        /// </summary>
+        Card BuildCard(Transform parent, string name, string reason, System.Action<Card> motif)
         {
             var c = new Card();
-            var size = new Vector2(860f, 1120f);
-            var dark = Color.Lerp(_hunter.body, Color.black, 0.35f);
-            c.Root = Slab(parent, "EatenCard", new Vector2(0.5f, 0.5f), size, _hunter.mouth, dark, 22f);
+            c.Root = Slab(parent, name, new Vector2(0.5f, 0.5f), new Vector2(800f, 1060f), _paper, _deep, 22f);
             var r = c.Root;
-            Box(r, "Tongue", new Vector2(0f, -250f), new Vector2(520f, 70f), _hunter.tongue);
-            Box(r, "UpperJaw", new Vector2(0f, 430f), new Vector2(860f, 260f), _hunter.body);
-            Box(r, "LowerJaw", new Vector2(0f, -440f), new Vector2(860f, 240f), _hunter.body);
-            for (int i = 0; i < 6; i++)
-            {
-                float x = -325f + i * 130f;
-                Box(r, "ToothUp", new Vector2(x, 265f), new Vector2(76f, 70f), _hunter.teeth);
-                Box(r, "ToothLow", new Vector2(x, -285f), new Vector2(76f, 60f), _hunter.teeth);
-            }
+            c.Deep.Add(r.Find("Side").GetComponent<Image>());
+            motif(c);
+            c.Title = BlockText.Create(r, "Title", 15f, _deep, _shade, new Vector2(0.5f, 0.5f), new Vector2(0f, 395f), 0.5f);
+            c.Title.Set("GAME OVER");
+            c.Reason = BlockText.Create(r, "Reason", 8f, _deep, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), 0.5f);
+            c.Reason.Set(reason);
+            Box(r, "Line", new Vector2(0f, 235f), new Vector2(560f, 6f), _shade).GetComponent<Image>();
+            c.Faint.Add(r.Find("Line").GetComponent<Image>());
+            c.Label = BlockText.Create(r, "ScoreLabel", 7f, _deep, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0f, 175f), 0.5f);
+            c.Label.Set("SCORE");
+            c.Score = BlockText.Create(r, "Score", 34f, _deep, _shade, new Vector2(0.5f, 0.5f), new Vector2(0f, 55f), 0.5f);
+            c.Best = BlockText.Create(r, "Best", 9f, _deep, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0f, -100f), 0.5f);
+            c.NewBest = BlockText.Create(r, "NewBest", 10f, _accent, Color.Lerp(_accent, _ink, 0.35f), new Vector2(0.5f, 0.5f), new Vector2(0f, -100f), 0.5f).Rect;
+            c.NewBest.GetComponent<BlockText>().Set("NEW RECORD!");
+            c.NewBest.localRotation = Quaternion.Euler(0f, 0f, 3f);
+            c.Stats = BlockText.Create(r, "Stats", 7f, _deep, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0f, -185f), 0.5f);
+            c.Stats2 = BlockText.Create(r, "Stats2", 7f, _deep, Color.clear, new Vector2(0.5f, 0.5f), new Vector2(0f, -235f), 0.5f);
+            c.Retry = Slab(r, "Retry", new Vector2(0.5f, 0.5f), new Vector2(460f, 120f), _deep, Color.Lerp(_deep, _ink, 0.45f), 10f);
+            c.Retry.anchoredPosition = new Vector2(0f, -385f);
+            c.Deep.Add(c.Retry.Find("Face").GetComponent<Image>());
+            c.Darker.Add(c.Retry.Find("Side").GetComponent<Image>());
+            BlockText.Create(c.Retry.Find("Face"), "Label", 11f, _paper, Color.clear, new Vector2(0.5f, 0.5f), Vector2.zero, 0.5f).Set("RETRY");
+            c.Root.gameObject.SetActive(false);
+            return c;
+        }
+
+        /// <summary>落ちたとき：主人公が、カードの右上の角から、ころんと傾いて顔を出す。</summary>
+        Card BuildFellCard(Transform parent) => BuildCard(parent, "FellCard", "YOU FELL", c =>
+        {
+            var head = Box(c.Root, "Hero", new Vector2(250f, 560f), new Vector2(170f, 150f), _body);
+            head.localRotation = Quaternion.Euler(0f, 0f, -14f);
+            Box(head, "Cap", new Vector2(0f, 62f), new Vector2(170f, 44f), _accent);
+            Box(head, "EyeL", new Vector2(-40f, -10f), new Vector2(20f, 34f), _ink);
+            Box(head, "EyeR", new Vector2(40f, -10f), new Vector2(20f, 34f), _ink);
+        });
+
+        /// <summary>食べられたとき：はらぺこが、カードの後ろから目だけのぞかせる。</summary>
+        Card BuildEatenCard(Transform parent) => BuildCard(parent, "EatenCard", "EATEN", c =>
+        {
+            var head = Box(c.Root, "Hunter", new Vector2(0f, 590f), new Vector2(380f, 160f), _hunter.body);
+            head.SetAsFirstSibling(); // カードの後ろ
             foreach (var sx in new[] { -1f, 1f })
             {
-                Box(r, "Eye", new Vector2(220f * sx, 575f), new Vector2(140f, 120f), _hunter.teeth);
-                Box(r, "Pupil", new Vector2(220f * sx, 565f), new Vector2(52f, 64f), _hunter.pupil);
+                Box(head, "Eye", new Vector2(95f * sx, 10f), new Vector2(84f, 72f), _hunter.teeth);
+                Box(head, "Pupil", new Vector2(95f * sx + 10f, 2f), new Vector2(32f, 40f), _hunter.pupil);
             }
-            MakeText(r, "Title", "GAME OVER", 84, _paper, new Vector2(0.5f, 0.5f), new Vector2(0f, 445f), FontStyle.Bold);
-            MakeText(r, "Why", "you were eaten...", 40, new Color(1f, 1f, 1f, 0.75f), new Vector2(0.5f, 0.5f), new Vector2(0f, 362f), FontStyle.Bold);
-            FillCommon(c, _paper, _paper, _ink, _hunter.mouth);
-            c.Retry = Slab(r, "Retry", new Vector2(0.5f, 0.5f), new Vector2(520f, 130f), _hunter.teeth, dark, 12f);
-            c.Retry.anchoredPosition = new Vector2(0f, -450f);
-            MakeText(c.Retry, "Label", "RETRY", 64, _hunter.body, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
-            c.Root.gameObject.SetActive(false);
-            return c;
-        }
+        });
 
-        /// <summary>落ちたとき：主人公の顔。黄色い体・ピンクの帽子・点数の両脇に目・下に足。</summary>
-        Card BuildFellCard(Transform parent)
+        /// <summary>うんちの姿で踏まれたとき：ぺしゃんこのうんちが、カードの上にのっている。</summary>
+        Card BuildPoopCard(Transform parent) => BuildCard(parent, "PoopCard", "STOMPED", c =>
         {
-            var c = new Card();
-            var size = new Vector2(860f, 1120f);
-            c.Root = Slab(parent, "FellCard", new Vector2(0.5f, 0.5f), size, _body, _ink, 22f);
-            var r = c.Root;
-            // 足は体の後ろから少しだけ見せる
-            var feetL = Box(r, "FootL", new Vector2(-210f, -590f), new Vector2(220f, 70f), _accent);
-            var feetR = Box(r, "FootR", new Vector2(210f, -590f), new Vector2(220f, 70f), _accent);
-            feetL.SetAsFirstSibling();
-            feetR.SetAsFirstSibling();
-            Box(r, "Cap", new Vector2(0f, 430f), new Vector2(860f, 260f), _accent);
-            Box(r, "CapRim", new Vector2(0f, 290f), new Vector2(860f, 20f), Color.Lerp(_accent, _ink, 0.25f));
-            foreach (var sx in new[] { -1f, 1f })
-                Box(r, "Eye", new Vector2(320f * sx, 80f), new Vector2(48f, 86f), _ink);
-            MakeText(r, "Title", "GAME OVER", 84, _paper, new Vector2(0.5f, 0.5f), new Vector2(0f, 445f), FontStyle.Bold);
-            MakeText(r, "Why", "you fell...", 40, new Color(1f, 1f, 1f, 0.85f), new Vector2(0.5f, 0.5f), new Vector2(0f, 362f), FontStyle.Bold);
-            FillCommon(c, _ink, _ink, _accent, _body);
-            c.Retry = Slab(r, "Retry", new Vector2(0.5f, 0.5f), new Vector2(520f, 130f), _ink, _accent, 12f);
-            c.Retry.anchoredPosition = new Vector2(0f, -430f);
-            MakeText(c.Retry, "Label", "RETRY", 64, _paper, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
-            c.Root.gameObject.SetActive(false);
-            return c;
-        }
-
-        /// <summary>うんちの姿で踏まれたとき：うんちの形（下ほど広い3段重ね＋てっぺんのくるん）。</summary>
-        Card BuildPoopCard(Transform parent)
-        {
-            var c = new Card();
-            var dark = Color.Lerp(Poop, _ink, 0.45f);
-            c.Root = new GameObject("PoopCard", typeof(RectTransform)).GetComponent<RectTransform>();
-            c.Root.SetParent(parent, false);
-            c.Root.anchorMin = c.Root.anchorMax = new Vector2(0.5f, 0.5f);
-            c.Root.sizeDelta = new Vector2(860f, 1120f);
-            var r = c.Root;
-            Slab(r, "Tier1", new Vector2(0.5f, 0.5f), new Vector2(860f, 470f), Poop, dark, 22f).anchoredPosition = new Vector2(0f, -325f);
-            Slab(r, "Tier2", new Vector2(0.5f, 0.5f), new Vector2(720f, 380f), Poop, dark, 18f).anchoredPosition = new Vector2(0f, 90f);
-            Slab(r, "Tier3", new Vector2(0.5f, 0.5f), new Vector2(580f, 290f), Poop, dark, 16f).anchoredPosition = new Vector2(0f, 420f);
-            Slab(r, "Tip", new Vector2(0.5f, 0.5f), new Vector2(190f, 80f), Poop, dark, 12f).anchoredPosition = new Vector2(50f, 605f);
-            foreach (var sx in new[] { -1f, 1f })
-                Box(r, "Eye", new Vector2(280f * sx, 80f), new Vector2(44f, 80f), _ink);
-            MakeText(r, "Title", "GAME OVER", 76, _paper, new Vector2(0.5f, 0.5f), new Vector2(0f, 450f), FontStyle.Bold);
-            MakeText(r, "Why", "you got stepped on...", 38, new Color(1f, 1f, 1f, 0.8f), new Vector2(0.5f, 0.5f), new Vector2(0f, 368f), FontStyle.Bold);
-            FillCommon(c, _paper, _paper, dark, Poop);
-            c.Retry = Slab(r, "Retry", new Vector2(0.5f, 0.5f), new Vector2(520f, 130f), _paper, dark, 12f);
-            c.Retry.anchoredPosition = new Vector2(0f, -430f);
-            MakeText(c.Retry, "Label", "RETRY", 64, Poop, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
-            c.Root.gameObject.SetActive(false);
-            return c;
-        }
-
-        /// <summary>どのカードにも入る中身：SCORE・点数・記録・内訳。</summary>
-        void FillCommon(Card c, Color text, Color digits, Color digitShadow, Color behind)
-        {
-            var r = c.Root;
-            var label = text;
-            label.a = 0.65f;
-            MakeText(r, "ScoreLabel", "SCORE", 40, label, new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), FontStyle.Bold);
-            c.Score = BlockText.Create(r, "Score", 34f, digits, digitShadow, new Vector2(0.5f, 0.5f), new Vector2(0f, 80f), 0.5f);
-            c.NewBest = Slab(r, "NewBest", new Vector2(0.5f, 0.5f), new Vector2(440f, 84f), _ink, _accent, 8f);
-            c.NewBest.anchoredPosition = new Vector2(0f, -62f);
-            c.NewBest.localRotation = Quaternion.Euler(0f, 0f, 4f);
-            MakeText(c.NewBest, "Label", "NEW RECORD!", 46, _body, new Vector2(0.5f, 0.5f), Vector2.zero, FontStyle.Bold);
-            c.Best = MakeText(r, "Best", "", 44, text, new Vector2(0.5f, 0.5f), new Vector2(0f, -62f), FontStyle.Bold);
-            c.Stats = MakeText(r, "Stats", "", 38, text, new Vector2(0.5f, 0.5f), new Vector2(0f, -160f), FontStyle.Bold);
-            c.Stats.lineSpacing = 1.2f;
-        }
+            var dark = Color.Lerp(Poop, _ink, 0.4f);
+            Box(c.Root, "PoopSide", new Vector2(8f, 548f), new Vector2(300f, 56f), dark);
+            Box(c.Root, "Poop", new Vector2(0f, 556f), new Vector2(300f, 56f), Poop);
+            Box(c.Root, "Poop2", new Vector2(10f, 596f), new Vector2(170f, 30f), Poop);
+            Box(c.Root, "EyeL", new Vector2(-50f, 556f), new Vector2(18f, 22f), _ink);
+            Box(c.Root, "EyeR", new Vector2(50f, 556f), new Vector2(18f, 22f), _ink);
+        });
 
         // ---------------------------------------------------------------- 外から呼ぶ
 
@@ -319,7 +299,7 @@ namespace JumpGame
         /// 結果画面を出す。poopChance = 下にうんちを見せておく（隠し要素）。
         /// そのときはカードを小さめにして上へ寄せ、暗幕も薄くする。
         /// </summary>
-        public void ShowResult(End end, int score, int best, bool newBest, string stats, bool poopChance = false)
+        public void ShowResult(End end, int score, int best, bool newBest, string stats, bool poopChance, Color ground)
         {
             SetGameplayVisible(false);
             _message.text = "";
@@ -328,7 +308,10 @@ namespace JumpGame
             _card = end == End.Eaten ? _eatenCard : end == End.Stomped ? _poopCard : _fellCard;
             foreach (var cc in new[] { _eatenCard, _fellCard, _poopCard })
                 cc.Root.gameObject.SetActive(cc == _card);
-            _dimColor = end == End.Eaten ? Color.Lerp(_hunter.body, Color.black, 0.2f) : Color.Lerp(_shade, _ink, 0.3f);
+            // 終わったときの空の色に合わせて、カードと暗幕の色を決める
+            var deep = Color.Lerp(ground, _ink, 0.5f);
+            _card.Tint(deep, ground, _ink);
+            _dimColor = Color.Lerp(ground, _ink, end == End.Eaten ? 0.45f : 0.3f);
             _dimAlpha = poopChance ? 0.3f : 0.6f;
             _cardY = poopChance ? 230f : -20f;
             _card.Root.localScale = Vector3.one * (poopChance ? 0.74f : 1f);
@@ -336,8 +319,10 @@ namespace JumpGame
             _card.Score.Set("0");
             _card.NewBest.gameObject.SetActive(newBest);
             _card.Best.gameObject.SetActive(!newBest);
-            _card.Best.text = $"BEST  {best}";
-            _card.Stats.text = stats;
+            _card.Best.Set($"BEST {best}");
+            var lines = stats.Split('\n');
+            _card.Stats.Set(lines[0]);
+            _card.Stats2.Set(lines.Length > 1 ? lines[1] : "");
             _resultT = 0f;
             _cardDrop.Value = -1600f; // 下から勢いよく上がってきて、少し行き過ぎて止まる
             _cardDrop.Velocity = 0f;

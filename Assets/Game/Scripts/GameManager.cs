@@ -84,8 +84,6 @@ namespace JumpGame
             new Sky(new Color(0.914f, 0.882f, 1f), new Color(0.714f, 0.647f, 0.933f), new Color(0.784f, 0.769f, 1f), new Color(0.902f, 0.835f, 0.918f), new Color(0.353f, 0.278f, 0.651f)),
             // ピーチ
             new Sky(new Color(1f, 0.905f, 0.80f), new Color(0.98f, 0.76f, 0.62f), new Color(1f, 0.86f, 0.80f), new Color(1f, 0.88f, 0.82f), new Color(0.66f, 0.36f, 0.40f)),
-            // ミント（目が疲れないよう、彩度を落とす）
-            new Sky(new Color(0.89f, 0.94f, 0.91f), new Color(0.70f, 0.83f, 0.79f), new Color(0.87f, 0.94f, 0.92f), new Color(0.90f, 0.93f, 0.90f), new Color(0.30f, 0.46f, 0.47f)),
             // 空色
             new Sky(new Color(0.80f, 0.89f, 1f), new Color(0.55f, 0.70f, 0.96f), new Color(0.80f, 0.88f, 1f), new Color(0.86f, 0.90f, 0.96f), new Color(0.30f, 0.38f, 0.70f)),
         };
@@ -266,22 +264,29 @@ namespace JumpGame
         /// 捕食者は一定の間隔で、道を1つずつ跳んでくる。キャラが止まって考え込むほど追いつかれる。
         /// 離れすぎたら急いで跳んで、いつも数マス後ろにいる（緊張が切れないように）。
         /// </summary>
+        float _standT; // 足場に立っている（溜めている間も含む）時間
+
         void UpdateChase()
         {
+            _standT = PlayerIsCatchable() ? _standT + Time.deltaTime : 0f;
             if (!_chasing || _eating) return;
 
             // すぐ後ろまで来ているのに、キャラが乗っている足場に戻ってきた → 食べる
             if (!_predator.IsMoving && Gap <= 0 && PlayerIsCatchable()) { Catch(); return; }
 
             _hud.SetDanger(4 - Gap);
-            if (_predator.IsMoving || _predator.Current == Predator.State.Sleeping || _predator.Current == Predator.State.Busy) return;
-            if (Gap <= 0) return;
-
+            if (_predator.Current == Predator.State.Sleeping || _predator.Current == Predator.State.Busy) return;
+            // 跳んでいる最中も時計は進める（止めると、跳ぶ時間のぶん実際の歩みが遅くなってしまう）
             _hopTimer += Time.deltaTime;
+            if (_predator.IsMoving || Gap <= 0) return;
+
             float d = JumpMath.Difficulty(_pIdx, config.difficultyRampCount);
             float interval = Gap > config.predatorMaxGap
                 ? config.predatorCatchUpInterval
                 : Mathf.Lerp(config.predatorHopInterval, config.predatorHopIntervalHard, d);
+            // 立ち止まって迷っていると、はらぺこが走ってくる（溜めに必要な時間＋少しの余裕を過ぎたら）
+            if (_standT > PerfectChargeSeconds() + config.predatorPatience)
+                interval = Mathf.Min(interval, config.predatorRushInterval);
             if (_hopTimer < interval) return;
 
             int ti = _predator.Index + 1;
@@ -509,12 +514,21 @@ namespace JumpGame
                 Score += gain;
                 _hud.Popup("PERFECT", _perfectStreak > 1 ? $"X{_perfectStreak}  +{gain}" : $"+{gain}");
                 PlayPerfect(p, at);
+                if (_chasing) _hopTimer -= config.perfectPushBack; // ぴったりは、はらぺこを少し引き離せる
             }
             else
             {
                 _perfectStreak = 0;
                 Score += 1;
                 _rig.Kick(0.8f);
+                // 端ぎりぎりの着地は「よろけた」扱い：はらぺこがすぐに1歩詰めてくる
+                float half = Mathf.Min(p.Size.x, p.Size.y) * 0.5f;
+                if (_chasing && error > half * config.stumbleEdge)
+                {
+                    _hopTimer = 99f;
+                    _player.Stumble();
+                    _rig.Kick(1.4f);
+                }
                 // 普通の着地でも天面に淡く色がつく（乗った足跡が道に残る）
                 p.LightUp(_mats.Get(Color.Lerp(p.SideColor, Color.white, 0.55f)), 1.2f);
             }
@@ -596,8 +610,8 @@ namespace JumpGame
             PlayerPrefs.SetInt(BestKey, best);
             PlayerPrefs.Save();
             // うんちのまま遊んだ人にだけ、こっそり1行増える
-            string stats = $"PERFECT  {_perfects}      COMBO  x{_bestStreak}" + (_isPoop ? "\nPOOP JUMP!" : "");
-            _hud.ShowResult(end, Score, best, isNewBest, stats, poopChance);
+            string stats = $"PERFECT {_perfects}   COMBO X{_bestStreak}" + (_isPoop ? "\nPOOP JUMP!" : "");
+            _hud.ShowResult(end, Score, best, isNewBest, stats, poopChance, _skyNow.ground);
             if (poopChance)
             {
                 // うんちが結果画面の下に見えるよう、カメラの注目点を奥へずらす（うんちが画面の下寄りに来る）

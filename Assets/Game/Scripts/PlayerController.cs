@@ -83,6 +83,11 @@ namespace JumpGame
         public void Squish(float amount) => _scaleSpring.Velocity += amount;
 
         /// <summary>踏みつぶされた形（平たく広がる）。</summary>
+        float _stumbleT = 1f;
+
+        /// <summary>端ぎりぎりに着地したときの「よろけ」。</summary>
+        public void Stumble() => _stumbleT = 0f;
+
         public void Flatten() => _pivot.localScale = new Vector3(1.8f, 0.22f, 1.8f) * _config.playerScale;
 
         /// <summary>足場 on の上に置き直して、また遊べる状態にする（うんちの姿はそのまま）。</summary>
@@ -145,6 +150,7 @@ namespace JumpGame
             var toCam = -_cam.transform.forward;
             toCam.y = 0f;
             var face = (toCam.normalized * 0.8f + dir * 0.6f);
+            _pivot.localPosition = Vector3.zero; // 落ちるときに回した軸のずれを戻す
             _pivot.rotation = Quaternion.LookRotation(face.normalized, Vector3.up);
         }
 
@@ -191,7 +197,10 @@ namespace JumpGame
                         Fell?.Invoke();
                     }
                     transform.position = p;
-                    _pivot.Rotate(Vector3.Cross(Vector3.up, new Vector3(_fallVel.x, 0f, _fallVel.z)).normalized, 260f * dt, Space.World);
+                    // 足もとではなく体の真ん中を軸に回す（足もとを軸にすると、頭が大きく振れて柱に入り込む）
+                    var spin = Vector3.Cross(Vector3.up, new Vector3(_fallVel.x, 0f, _fallVel.z));
+                    if (spin.sqrMagnitude > 1e-6f)
+                        _pivot.RotateAround(transform.position + Vector3.up * (0.5f * _config.playerScale), spin.normalized, 220f * dt);
                     break;
             }
             AnimateBody(dt);
@@ -263,11 +272,11 @@ namespace JumpGame
         }
 
         /// <summary>キャラの体の半分の幅。柱との重なりを調べるときに使う。</summary>
-        float BodyRadius => 0.32f * _config.playerScale;
+        float BodyRadius => 0.5f * _config.playerScale; // 回っている体の角まで含めた幅
 
         void KeepOutside(ref Vector3 pos, Platform p)
         {
-            if (p == null || pos.y > p.TopCenter.y + 0.05f) return; // 天面より上なら、まだ柱には触れていない
+            if (p == null || pos.y > p.TopCenter.y + 0.3f) return; // 天面より上なら、まだ柱には触れていない
             var d = pos - p.TopCenter;
             float hx = p.Size.x * 0.5f + BodyRadius, hz = p.Size.y * 0.5f + BodyRadius;
             float ox = hx - Mathf.Abs(d.x), oz = hz - Mathf.Abs(d.z); // どれだけ食い込んでいるか
@@ -311,6 +320,15 @@ namespace JumpGame
                 _squash.localPosition = new Vector3(UnityEngine.Random.Range(-0.03f, 0.03f), 0f, UnityEngine.Random.Range(-0.03f, 0.03f));
             else
                 _squash.localPosition = Vector3.zero;
+
+            // よろける：端ぎりぎりに乗ったとき、ぐらぐらっと揺れてから落ち着く
+            if (_stumbleT < 0.7f)
+            {
+                _stumbleT += dt;
+                float a = 20f * Mathf.Exp(-_stumbleT * 5f) * Mathf.Sin(_stumbleT * 26f);
+                _squash.localRotation = Quaternion.Euler(a, 0f, a * 0.6f);
+            }
+            else _squash.localRotation = Quaternion.identity;
         }
     }
 }

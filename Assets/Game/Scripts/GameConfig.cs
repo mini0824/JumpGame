@@ -11,7 +11,7 @@ namespace JumpGame
     {
         [Header("溜め → 飛距離")]
         [Tooltip("これ以上は溜めても飛距離が伸びない（秒）")]
-        public float maxChargeTime = 1.5f;
+        public float maxChargeTime = 1.6f;
         [Tooltip("一瞬タップしたときの飛距離")]
         public float minJumpDistance = 0.6f;
         [Tooltip("これより短く押して離したら、前へ進まずその場でぴょんと跳ねる（秒）。スタートのつもりのクリックで落ちないように")]
@@ -29,8 +29,8 @@ namespace JumpGame
         public float platformSizeMin = 1.0f;
         public float platformSizeMax = 1.6f;
         [Tooltip("足場どうしの縁と縁のすき間")]
-        public float gapMin = 1.4f;
-        public float gapMax = 3.6f;
+        public float gapMin = 1.6f;
+        public float gapMax = 4.0f;
         [Tooltip("中心からこの距離以内に着地したら「ぴったり」")]
         public float perfectRadius = 0.25f;
         public float topY = 0f;
@@ -45,7 +45,7 @@ namespace JumpGame
         public float platformSizeMinHard = 0.75f;
         public float platformSizeMaxHard = 1.1f;
         [Tooltip("いちばん難しいときの、すき間の最大")]
-        public float gapMaxHard = 4.8f;
+        public float gapMaxHard = 5.2f;
         [Tooltip("この個数ごとに、大きな「ひと休み」の足場を出す（0で出さない）")]
         public int breatherEvery = 8;
         [Tooltip("ひと休みの足場の大きさ。遠くても大きいので、ほっとできる")]
@@ -74,9 +74,17 @@ namespace JumpGame
         [Header("捕食者（はらぺこ）")]
         [Tooltip("最初のジャンプから、追いかけ始めるまでの秒数")]
         public float predatorStartDelay = 1.4f;
-        [Tooltip("足場1つ分を跳ぶ間隔（秒）。最初と、いちばん難しいとき")]
-        public float predatorHopInterval = 1.5f;
-        public float predatorHopIntervalHard = 1.15f;
+        [Tooltip("1歩跳び出してから次に跳び出すまでの間隔（秒）。最初と、いちばん難しいとき")]
+        public float predatorHopInterval = 1.7f;
+        public float predatorHopIntervalHard = 1.35f;
+        [Tooltip("着地してから「溜めに必要な時間＋この秒数」たっても跳ばないと、はらぺこが走ってくる")]
+        public float predatorPatience = 1.0f;
+        [Tooltip("走ってくるときの1歩の間隔（秒）")]
+        public float predatorRushInterval = 0.45f;
+        [Tooltip("足場の端ぎりぎりに着地したとき（中心からの距離が半分の幅のこの割合を超えたら）、はらぺこが1歩詰めてくる")]
+        public float stumbleEdge = 0.7f;
+        [Tooltip("「ぴったり」に乗ると、はらぺこの次の1歩がこの秒数だけ遅れる")]
+        public float perfectPushBack = 0.5f;
         [Tooltip("これより離れたら、急いで跳んで追いつく（足場の数）")]
         public int predatorMaxGap = 2;
         public float predatorCatchUpInterval = 0.35f;
