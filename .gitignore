@@ -46,3 +46,7 @@ Thumbs.db
 # unityroom のスコア送信用キー（公開リポジトリに載せない）
 /Assets/Game/Resources/unityroom_hmac.txt
 /Assets/Game/Resources/unityroom_hmac.txt.meta
+
+# 作品一覧（個人情報入り）と撮り直し用の画像はリポジトリに入れない
+/docs/submission/works.*
+/docs/submission/img/site.png
