@@ -31,13 +31,13 @@ namespace JumpGame
             _chargeLoop.clip = Make("charge", 0.5f, t => 196f + 6f * Mathf.Sin(t * 2f * Mathf.PI * 8f), Wave.Triangle, t => 1f);
 
             _jump = Make("jump", 0.14f, t => Mathf.Lerp(330f, 760f, t / 0.14f), Wave.Triangle, t => 1f - t / 0.14f);
-            _fall = Make("fall", 0.6f, t => Mathf.Lerp(700f, 110f, t / 0.6f), Wave.Square, t => 0.5f * (1f - t / 0.6f));
+            _fall = MakeAwww();
             _press = Make("press", 0.09f, t => Mathf.Lerp(150f, 90f, t / 0.09f), Wave.Sine, t => 1f - t / 0.09f);
             _thud = Make("thud", 0.12f, t => Mathf.Lerp(160f, 70f, t / 0.12f), Wave.Sine, t => 1f - t / 0.12f);
             _chomp = Make("chomp", 0.16f, t => Mathf.Lerp(260f, 80f, t / 0.16f), Wave.Square, t => Mathf.Exp(-t * 22f));
             _gulp = Make("gulp", 0.2f, t => Mathf.Lerp(420f, 140f, t / 0.2f), Wave.Sine, t => Mathf.Sin(Mathf.PI * t / 0.2f));
             _rumble = Make("rumble", 0.55f, t => 92f + 18f * Mathf.Sin(t * 2f * Mathf.PI * 9f), Wave.Triangle, t => 0.8f * (1f - t / 0.55f));
-            _poop = Make("poop", 0.26f, t => Mathf.Lerp(560f, 230f, t / 0.26f), Wave.Pluck, t => Mathf.Exp(-t * 7f));
+            _poop = MakeBuriburi();
             _pop = Make("pop", 0.08f, t => Mathf.Lerp(900f, 1500f, t / 0.08f), Wave.Sine, t => 1f - t / 0.08f);
             _stomp = Make("stomp", 0.16f, t => Mathf.Lerp(130f, 60f, t / 0.16f), Wave.Sine, t => 1f - t / 0.16f);
             _revive = Make("revive", 0.5f, t => Arp[Mathf.Min(3, (int)(t / 0.075f))], Wave.Pluck,
@@ -78,6 +78,82 @@ namespace JumpGame
         }
 
         enum Wave { Sine, Triangle, Square, Pluck }
+
+        /// <summary>
+        /// 落ちたときの「あらら…」：半音ずつ下がる4音。最後の音は長くのばして、ゆらゆら揺らす。
+        /// 音色は三角波に少しだけ矩形波を混ぜ、口をすぼめたような「わ」の丸い響きにする。
+        /// </summary>
+        static AudioClip MakeAwww()
+        {
+            float[] notes = { 392f, 370f, 349.23f, 329.63f };
+            float[] starts = { 0f, 0.24f, 0.48f, 0.72f };
+            float[] lens = { 0.22f, 0.22f, 0.22f, 0.95f };
+            float total = 1.7f;
+            int n = Mathf.CeilToInt(total * Rate);
+            var data = new float[n];
+            for (int k = 0; k < notes.Length; k++)
+            {
+                double phase = 0;
+                int s0 = (int)(starts[k] * Rate), len = (int)(lens[k] * Rate);
+                bool last = k == notes.Length - 1;
+                for (int s = 0; s < len && s0 + s < n; s++)
+                {
+                    float t = s / (float)Rate;
+                    // 最後の音だけ、だんだん大きく揺れながら少し下がっていく
+                    float vib = last ? (0.5f + t * 9f) * Mathf.Sin(t * 2f * Mathf.PI * 5.5f) : 0f;
+                    float f = notes[k] * (last ? Mathf.Lerp(1f, 0.94f, t / lens[k]) : 1f) + vib;
+                    phase += f / Rate;
+                    float x = (float)(phase - System.Math.Floor(phase));
+                    float v = (4f * Mathf.Abs(x - 0.5f) - 1f) * 0.8f + (x < 0.5f ? 0.2f : -0.2f);
+                    // 「わ」：音の頭で少し膨らんでから、すっと消える
+                    float a = Mathf.Min(1f, t / 0.03f) * (last ? Mathf.Pow(1f - t / lens[k], 1.4f) : Mathf.Lerp(1f, 0.55f, t / lens[k]));
+                    float fade = Mathf.Min(1f, (len - s) / (Rate * 0.01f));
+                    data[s0 + s] += v * a * fade * 0.6f;
+                }
+            }
+            var clip = AudioClip.Create("fall", n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>
+        /// うんちになったときの「ブリッ、ブリブリッ」：低いのこぎり波を細かく震わせ、雑音を混ぜた短いかたまりを4つ。
+        /// 一極のローパス（前の値に少しずつ近づける）で角を丸め、ぶるぶるした湿った音にする。
+        /// </summary>
+        static AudioClip MakeBuriburi()
+        {
+            float[] starts = { 0f, 0.17f, 0.29f, 0.42f };
+            float[] lens = { 0.13f, 0.09f, 0.1f, 0.26f };
+            float[] pitch = { 105f, 92f, 98f, 78f };
+            float total = 0.72f;
+            int n = Mathf.CeilToInt(total * Rate);
+            var data = new float[n];
+            var rng = new System.Random(7);
+            for (int k = 0; k < starts.Length; k++)
+            {
+                double phase = 0;
+                float lp = 0f;
+                int s0 = (int)(starts[k] * Rate), len = (int)(lens[k] * Rate);
+                for (int s = 0; s < len && s0 + s < n; s++)
+                {
+                    float t = s / (float)Rate;
+                    float f = pitch[k] * (1f + 0.25f * Mathf.Sin(t * 2f * Mathf.PI * 17f)) * Mathf.Lerp(1.1f, 0.85f, t / lens[k]);
+                    phase += f / Rate;
+                    float x = (float)(phase - System.Math.Floor(phase));
+                    float saw = 2f * x - 1f;
+                    float noise = (float)rng.NextDouble() * 2f - 1f;
+                    // ぶるぶる：32Hzで開いたり閉じたりする
+                    float flap = 0.55f + 0.45f * Mathf.Sign(Mathf.Sin(t * 2f * Mathf.PI * 32f));
+                    float raw = (saw * 0.75f + noise * 0.35f) * flap;
+                    lp += (raw - lp) * 0.18f;
+                    float a = Mathf.Min(1f, t / 0.006f) * Mathf.Pow(1f - t / lens[k], 0.7f);
+                    data[s0 + s] += lp * a * 1.15f;
+                }
+            }
+            var clip = AudioClip.Create("poop", n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
 
         static AudioClip Make(string name, float seconds, System.Func<float, float> freq, Wave wave, System.Func<float, float> env)
         {

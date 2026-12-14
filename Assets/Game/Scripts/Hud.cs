@@ -23,6 +23,7 @@ namespace JumpGame
         public enum End { Fell, Eaten, Stomped }
 
         static readonly Color Poop = new Color(0.56f, 0.36f, 0.22f);
+        static readonly Color PoopChoc = new Color(0.2f, 0.13f, 0.08f), PoopCaramel = new Color(0.87f, 0.6f, 0.31f), PoopCocoa = new Color(0.46f, 0.28f, 0.15f);
 
         Color _ink, _paper, _shade, _deep, _accent, _body;
         Predator.Colors _hunter;
@@ -34,6 +35,9 @@ namespace JumpGame
         Text _padLabel;
         Text _titleBest;
         float _titleAlpha = 1f;
+        RectTransform[] _titleLetters;
+        float[] _titleX;
+        float _titleBaseY, _titleAnimT;
 
         // ② 遊んでいる間
         CanvasGroup _play;
@@ -50,6 +54,7 @@ namespace JumpGame
         class Card
         {
             public RectTransform Root, Retry, NewBest, PoopMark;
+            public Image Face;
             public BlockText Title, Reason, Label, Score, Best, Stats, Stats2;
             public readonly List<Image> Deep = new List<Image>(), Darker = new List<Image>(), Faint = new List<Image>();
 
@@ -112,7 +117,31 @@ namespace JumpGame
             var t = _title.transform;
             // 長押しするほど遠くへ跳ぶので、名前も「ジャーンプ」と伸ばす
             // タイトルは白い文字に、空の色を濃くした厚み。色数をしぼって、空の色になじませる
-            BlockText.Create(t, "Title", 26f, _paper, _deep, new Vector2(0.5f, 0.85f), Vector2.zero, 0.5f).UseTall().Set("JUUUMP!");
+            // 1文字ずつ別々に作って、落ちてきて着地する・UUUが順に跳ねる、を文字ごとに動かす
+            const string word = "JUUUMP!";
+            const float cell = 26f;
+            var letters = new BlockText[word.Length];
+            float total = cell * (word.Length - 1);
+            for (int i = 0; i < word.Length; i++)
+            {
+                letters[i] = BlockText.Create(t, "Title_" + i, cell, _paper, _deep, new Vector2(0.5f, 0.85f), Vector2.zero, 0.5f).UseTall();
+                letters[i].Set(word[i].ToString());
+                total += letters[i].Rect.sizeDelta.x;
+            }
+            _titleLetters = new RectTransform[word.Length];
+            _titleX = new float[word.Length];
+            float x = -total * 0.5f;
+            for (int i = 0; i < word.Length; i++)
+            {
+                var r = letters[i].Rect;
+                float w = r.sizeDelta.x;
+                _titleBaseY = -r.sizeDelta.y * 0.5f;
+                r.pivot = new Vector2(0.5f, 0f); // 足もとを中心につぶれたり伸びたりする
+                _titleX[i] = x + w * 0.5f;
+                r.anchoredPosition = new Vector2(_titleX[i], _titleBaseY);
+                _titleLetters[i] = r;
+                x += w + cell;
+            }
 
             // 始め方の見本：押すと沈む白い板と、溜まっていくゲージ。
             // 「HOLD」で沈んでゲージが溜まり、離すと「JUMP!」と跳ね上がる、をくり返して見せる。
@@ -196,6 +225,7 @@ namespace JumpGame
             var c = new Card();
             c.Root = Slab(parent, name, new Vector2(0.5f, 0.5f), new Vector2(800f, 1060f), _paper, _deep, 22f);
             var r = c.Root;
+            c.Face = r.Find("Face").GetComponent<Image>();
             c.Deep.Add(r.Find("Side").GetComponent<Image>());
             motif(c);
             c.Title = BlockText.Create(r, "Title", 15f, _deep, _shade, new Vector2(0.5f, 0.5f), new Vector2(0f, 395f), 0.5f);
@@ -264,12 +294,51 @@ namespace JumpGame
             Box(c.Root, "EyeR", new Vector2(50f, 556f), new Vector2(18f, 22f), _ink);
         });
 
+        /// <summary>
+        /// タイトルの動き。① 文字が1つずつ上から落ちてきて、ぼよんとつぶれて着地する。
+        /// ② そのあとは、まん中の「UUU」が少しずつずれて順に跳ねる（ためてつぶれる → 伸びて跳ぶ → つぶれて着地）。
+        /// つぶれたぶん横に広げて、ゴムのような手ざわりにする。
+        /// </summary>
+        void AnimateTitle(float dt)
+        {
+            if (_titleLetters == null) return;
+            _titleAnimT += dt;
+            float T = _titleAnimT;
+            for (int i = 0; i < _titleLetters.Length; i++)
+            {
+                float y = 0f, sy = 1f;
+                float u = T - i * 0.08f;
+                if (u < 0f) y = 1400f;
+                else if (u < 0.3f) { float k = u / 0.3f; y = 1400f * (1f - k * k); sy = 1.15f; }
+                else { float v = u - 0.3f; sy = 1f - 0.38f * Mathf.Exp(-7f * v) * Mathf.Cos(17f * v); }
+
+                float loop = T - 1.7f;
+                if (loop > 0f && i >= 1 && i <= 3)
+                {
+                    float c = Mathf.Repeat(loop, 2.6f) - (i - 1) * 0.13f;
+                    if (c > 0f && c < 0.12f) sy *= 1f - 0.22f * Mathf.Sin(Mathf.PI * c / 0.12f);
+                    else if (c >= 0.12f && c < 0.52f)
+                    {
+                        float p = (c - 0.12f) / 0.4f;
+                        y += 380f * p * (1f - p);
+                        sy *= 1f + 0.14f * Mathf.Abs(1f - 2f * p);
+                    }
+                    else if (c >= 0.52f) { float v = c - 0.52f; sy *= 1f - 0.3f * Mathf.Exp(-9f * v) * Mathf.Cos(20f * v); }
+                }
+                sy = Mathf.Clamp(sy, 0.6f, 1.3f);
+                float sx = 1f + (1f - sy) * 0.7f;
+                _titleLetters[i].anchoredPosition = new Vector2(_titleX[i], _titleBaseY + y);
+                _titleLetters[i].localScale = new Vector3(sx, sy, 1f);
+            }
+        }
+
         // ---------------------------------------------------------------- 外から呼ぶ
 
         public void ShowTitle(int best)
         {
             _title.gameObject.SetActive(true);
             _titleAlpha = 1f;
+            _titleAnimT = 0f;
             _title.alpha = 1f;
             _titleBest.text = best > 0 ? $"BEST  {best}" : "";
         }
@@ -325,8 +394,17 @@ namespace JumpGame
             // 終わったときの空の色に合わせて、カードと暗幕の色を決める
             var deep = Color.Lerp(ground, _ink, 0.5f);
             _card.Tint(deep, ground, _ink);
+            _card.Face.color = _paper;
             _dimColor = Color.Lerp(ground, _ink, end == End.Eaten ? 0.45f : 0.3f);
             _dimAlpha = poopChance ? 0.3f : 0.6f;
+            // うんちで続けた回の結果は「裏の顔」：チョコ色のカードにキャラメル色の文字、まわりも暗くして別のゲームのように見せる
+            if (poopRun)
+            {
+                _card.Tint(PoopCaramel, PoopCocoa, new Color(0.08f, 0.05f, 0.03f));
+                _card.Face.color = PoopChoc;
+                _dimColor = new Color(0.1f, 0.06f, 0.035f);
+                _dimAlpha = 0.82f;
+            }
             _cardY = poopChance ? 230f : -20f;
             _card.Root.localScale = Vector3.one * (poopChance ? 0.74f : 1f);
             _finalScore = score;
@@ -361,6 +439,7 @@ namespace JumpGame
             if (_title != null && _title.gameObject.activeSelf)
             {
                 _title.alpha = Mathf.MoveTowards(_title.alpha, _titleAlpha, dt * 4f);
+                AnimateTitle(dt);
                 if (_title.alpha <= 0f) _title.gameObject.SetActive(false);
                 // 2.2秒でくり返す：0〜1.3秒は押して溜める、そのあと離してジャンプ
                 float c = Mathf.Repeat(_time, 2.2f);

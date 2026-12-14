@@ -514,6 +514,9 @@ namespace JumpGame
             }
 
             string popMain = null, popSub = "";
+            var cpos = p.CoinPosition;
+            // コインの上に着地できたら取れる。コインを取った着地は「よろけ」にしない（取ったのに罰が来ないように）
+            bool coinHit = p.HasCoin && Vector2.Distance(new Vector2(at.x, at.z), new Vector2(cpos.x, cpos.z)) < config.coinRadius;
             // 普通の着地は1点。「ぴったり」は連続するほど 2, 4, 6… と増える
             // （※この増え方は跳一跳と同じなので、グルーヴを入れるときに独自の形に変える予定）
             if (perfect)
@@ -535,7 +538,7 @@ namespace JumpGame
                 _rig.Kick(0.8f);
                 // 端ぎりぎりの着地は「よろけた」扱い：はらぺこがすぐに1歩詰めてくる
                 float half = Mathf.Min(p.Size.x, p.Size.y) * 0.5f;
-                if (_chasing && error > half * config.stumbleEdge)
+                if (_chasing && !coinHit && error > half * config.stumbleEdge)
                 {
                     _hopTimer = 99f;
                     _player.Stumble();
@@ -545,8 +548,7 @@ namespace JumpGame
                 p.LightUp(_mats.Get(Color.Lerp(p.SideColor, Color.white, 0.55f)), 1.2f);
             }
             // 端寄りのコイン：着地した点が近ければ取れる（取りに行くほど端に寄るので、よろけやすい）
-            var cpos = p.CoinPosition;
-            if (p.HasCoin && Vector2.Distance(new Vector2(at.x, at.z), new Vector2(cpos.x, cpos.z)) < config.coinRadius)
+            if (coinHit)
             {
                 p.TakeCoin();
                 _coins++;

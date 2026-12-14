@@ -62,9 +62,9 @@ namespace JumpGame
         public float coinChance = 0.33f;
         public int coinValue = 2;
         [Tooltip("足場の中心から、半分の大きさのこの割合だけ端へ寄せる（よろける境目と同じくらい）")]
-        public float coinEdge = 0.68f;
+        public float coinEdge = 0.6f;
         [Tooltip("着地した点とコインがこの距離より近ければ取れる")]
-        public float coinRadius = 0.24f;
+        public float coinRadius = 0.3f;
 
         [Header("見た目の手ごたえ")]
         [Tooltip("溜めたときにキャラが潰れる量（0〜1）")]
@@ -90,8 +90,8 @@ namespace JumpGame
         [Tooltip("最初のジャンプから、追いかけ始めるまでの秒数")]
         public float predatorStartDelay = 1.4f;
         [Tooltip("1歩跳び出してから次に跳び出すまでの間隔（秒）。最初と、いちばん難しいとき")]
-        public float predatorHopInterval = 1.7f;
-        public float predatorHopIntervalHard = 1.35f;
+        public float predatorHopInterval = 1.8f;
+        public float predatorHopIntervalHard = 1.43f;
         [Tooltip("着地してから「溜めに必要な時間＋この秒数」たっても跳ばないと、はらぺこが走ってくる")]
         public float predatorPatience = 1.0f;
         [Tooltip("走ってくるときの1歩の間隔（秒）")]
